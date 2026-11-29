@@ -27,7 +27,7 @@ if (language === 'en') {
     set('#hero-title', 'Your private medical<br>guidance in Germany', true);
     set('.hero-copy > p', 'Independent guidance based on your needs. Help finding the right specialists and arranging medical care in Germany, with one person to turn to throughout the process.');
     setMany('.hero-copy .button, .contact .button', ['Ask me on WA ↗', 'Message on WhatsApp →']);
-    setMany('main .eyebrow', ['01 / Areas of support','02 / My approach','04 / How I work','05 / About me','06 / Services','07 / Client stories','08 / Contact']);
+    setMany('main .eyebrow', ['01 / Areas of support','02 / My approach','04 / How I work','05 / About me','06 / Services','07 / Client stories','08 / Frequently asked questions','09 / Contact']);
     set('#services-title', 'Common reasons for help');
     setMany('.service-grid h3', ['Diagnostics and Preventive Care','Second Opinions','Treatment and Rehabilitation','Comprehensive Care Coordination']);
     setMany('.service-grid p', [
@@ -61,12 +61,14 @@ if (language === 'en') {
     set('.education', 'Working in international healthcare since 2009');
     set('#formats-title', 'Guidance tailored to your needs');
     setMany('.format-grid h3', ['Initial review','Personal support','Family support']);
-    setMany('.format-grid p', [
-      'I help you understand the possible next steps, without identifying specific doctors or clinics or arranging treatment.',
-      'I identify suitable specialists and clinics, arrange medical care and personally coordinate the agreed stages.',
-      'One dedicated point of contact to coordinate the agreed healthcare matters of several family members.'
+    setMany('.format-grid .format-description', [
+      'We review your situation and medical records in a private video meeting, discuss your questions and possible next steps. Afterwards, you receive a short summary of recommendations. This format does not include selecting specific doctors or arranging treatment.',
+      'I identify suitable specialists and clinics, help plan your medical care pathway and coordinate the agreed organisational and communication matters before, during and after treatment.',
+      'One dedicated point of contact for several family members: coordination of healthcare matters and a shared schedule to address several needs in one trip.'
     ]);
-    set('.formats-note', 'Three straightforward options, from guidance on the next steps to personal coordination of medical care.');
+    setMany('.format-price span', ['from', 'from', 'from']);
+    setMany('.format-cta', ['Choose this format', 'Choose this format', 'Choose this format']);
+    set('.formats-note', 'Starting prices are for my work. Medical services, accommodation and other additional expenses are paid for separately.');
     set('#stories-title', 'Stories built on trust');
     setMany('.story-person', ['Ekaterina','Anna','Anatoly','Alexey']);
     setMany('.story-grid h3', ['From caring for herself to caring for the whole family','From crutches to a world record','One point of contact for different healthcare needs','Two operations. No unnecessary hassle.']);
@@ -78,6 +80,31 @@ if (language === 'en') {
     ]);
     setMany('.story-grid a', ['Read the story','Read the story','Read the story','Read the story']);
     set('.all-stories', 'All patient stories and articles');
+    set('#faq-title', 'Answers before your first message');
+    setMany('.faq-item summary', [
+      'Are you a doctor?',
+      'Can you help with a visa?',
+      'How is your fee determined?',
+      'Can you help with accommodation and leisure?',
+      'Which service is right for me?',
+      'Are additional expenses included in your fee?',
+      'Can I get a refund?',
+      'I have paid for a service. What happens next?',
+      'Can we begin before I travel?',
+      'What should I prepare for my first message?'
+    ]);
+    setMany('.faq-item p', [
+      'No. I organise and coordinate medical care. Doctors make diagnoses and treatment decisions; I help you find a suitable specialist and arrange the next steps.',
+      'If needed, I can help with organisational matters and documents for your medical trip. The decision to issue a visa is made by the consulate.',
+      'We discuss the appropriate format and my fee in advance, after I learn about your request. Medical services are paid for separately.',
+      'On request, I can help arrange accommodation and leisure during your trip, including restaurants, concerts and other events. We can discuss the details individually.',
+      'If your question is not urgent and you are not yet sure whether you will travel for treatment, start with a consultation. If you are ready to travel and considering options in Germany or Europe, personal guidance may suit you. Family guidance is for cases where several people need treatment, or one person is being treated while the whole family needs support.',
+      'No. Accommodation, events, medical services and other additional expenses are paid for separately from my work.',
+      'Once I have accepted your request and started work, the fee for my work is not refundable. We will discuss the scope and terms before we begin.',
+      'I will contact you for a short conversation about your case, then propose a route and options for getting help. Once you choose an option, I can help with tickets, meet you at the airport or on arrival, and support you at agreed points during and after treatment.',
+      'Yes. You can describe your request and send any medical documents you have remotely. We can discuss possible next steps before you travel.',
+      'Briefly describe the help you need and send any medical documents you have. During our conversation, I will clarify the details and explain what information is needed for the next steps.'
+    ]);
   } else if (document.body.dataset.page === 'stories') {
     document.title = 'Stories built on trust — Natallia Genova';
     set('.stories-page > .eyebrow', '07 / Client stories');
@@ -107,7 +134,7 @@ if (language === 'en') {
     set('.future-articles h2', 'Articles about medicine');
     set('.future-articles p:last-child', 'A space for future articles on diagnosis, prevention, second opinions and navigating medical care in Germany. New articles will appear as they are prepared.');
   }
-  set('.contact .eyebrow', '08 / Contact');
+  set('.contact .eyebrow', '09 / Contact');
   set('.contact h2', 'Tell me about your case');
   set('.contact p:not(.eyebrow)', 'Describe what you need help with. Let’s discuss the most suitable way of working together and the next steps. Personal and medical information is handled confidentially and used only in connection with your enquiry.');
   set('.contact .button', 'Message on WhatsApp →');
