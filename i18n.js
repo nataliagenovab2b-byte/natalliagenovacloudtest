@@ -13,11 +13,11 @@ if (language === 'en') {
     if (element) element[html ? 'innerHTML' : 'textContent'] = value;
   };
   const setMany = (selector, values) => document.querySelectorAll(selector).forEach((element, index) => { if (values[index] !== undefined) element.textContent = values[index]; });
-  setMany('.main-nav a', ['Areas of support', 'My approach', 'About me', 'My services', 'Client stories']);
-  setMany('.mobile-nav a', ['Areas of support', 'My approach', 'About me', 'My services', 'Client stories', 'Contact']);
+  setMany('.main-nav a', ['Areas of support', 'My approach', 'About me', 'My services', 'Client stories', 'For clinics (RU)']);
+  setMany('.mobile-nav a', ['Areas of support', 'My approach', 'About me', 'My services', 'Client stories', 'For clinics (RU)', 'Contact']);
   set('.footer-brand strong', 'Natallia Genova');
   set('.footer-brand p', 'Your trusted person in German medicine');
-  setMany('.footer-main nav:first-of-type a', ['Areas of support', 'My approach', 'About me', 'My services', 'Patient stories']);
+  setMany('.footer-main nav:first-of-type a', ['Areas of support', 'My approach', 'About me', 'My services', 'Patient stories', 'For clinics (RU)']);
   setMany('.footer-bottom p', [
     'Mentioned services cover organisation and coordination only. Diagnosis, the prescribing of treatment and other medical decisions are handled by doctors and medical institutions.',
     '© 2009-2026 Natallia Genova · Private Medical Guidance'

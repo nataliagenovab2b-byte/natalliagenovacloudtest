@@ -5,7 +5,8 @@
   "description": "Static HTML implementation of the Natallia Genova Figma website.",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node --check script.js && node --check scripts/build.mjs && node --check scripts/verify.mjs",
+    "check": "node --check script.js && node --check figma-preview/b2b.js && node --check contact-worker/src/index.js && node --check scripts/build.mjs && node --check scripts/verify.mjs",
+    "test:api": "node --test tests/contact.test.mjs",
     "test:browser": "node scripts/verify.mjs"
   }
 }
