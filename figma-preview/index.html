@@ -7,7 +7,7 @@
   <meta name="description" content="Наталья Генова — независимое медицинское сопровождение в Германии.">
   <title>Наталья Генова — Ваш человек в немецкой медицине</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="script.js" defer></script><script src="i18n.js?v=hero-line-20261125" defer></script>
+  <script src="script.js?v=format-dialog-20261208" defer></script><script src="i18n.js?v=hero-line-20261125" defer></script>
 </head>
 <body data-page="home">
   <header class="site-header" id="top">
@@ -90,9 +90,9 @@
     <section class="section formats" id="formats" aria-labelledby="formats-title">
       <div class="shell"><p class="eyebrow">ФОРМАТЫ</p><h2 id="formats-title">Формат под вашу задачу</h2>
         <div class="format-grid">
-          <article><h3>Первичный разбор</h3><p class="format-description">Вместе разберём вашу ситуацию и медицинские документы на личной видеовстрече, обсудим вопросы и возможные следующие шаги. После встречи вы получите краткие рекомендации. Без подбора конкретных врачей и организации лечения.</p><p class="format-price"><span>от</span> <strong>€1 890</strong></p><a class="button button-dark format-cta" href="https://wa.me/491777868304" target="_blank" rel="noopener noreferrer">Выбрать формат</a></article>
-          <article><h3>Личное сопровождение</h3><p class="format-description">Подберу врачей и клиники, помогу выстроить медицинский маршрут и возьму на себя согласованные организационные и коммуникационные вопросы до, во время и после лечения.</p><p class="format-price"><span>от</span> <strong>€3 990</strong></p><a class="button button-dark format-cta" href="https://wa.me/491777868304" target="_blank" rel="noopener noreferrer">Выбрать формат</a></article>
-          <article><h3>Сопровождение семьи</h3><p class="format-description">Один контакт для нескольких близких людей: координация медицинских вопросов и единый график, чтобы за одну поездку решить несколько задач.</p><p class="format-price"><span>от</span> <strong>€6 990</strong></p><a class="button button-dark format-cta" href="https://wa.me/491777868304" target="_blank" rel="noopener noreferrer">Выбрать формат</a></article>
+          <article><h3>Первичный разбор</h3><p class="format-description">Вместе разберём вашу ситуацию и медицинские документы на личной видеовстрече, обсудим вопросы и возможные следующие шаги. После встречи вы получите краткие рекомендации. Без подбора конкретных врачей и организации лечения.</p><p class="format-price"><span>от</span> <strong>€1 890</strong></p><button class="button button-dark format-cta" type="button" data-format="consultation">Выбрать формат</button></article>
+          <article><h3>Личное сопровождение</h3><p class="format-description">Подберу врачей и клиники, помогу выстроить медицинский маршрут и возьму на себя согласованные организационные и коммуникационные вопросы до, во время и после лечения.</p><p class="format-price"><span>от</span> <strong>€3 990</strong></p><button class="button button-dark format-cta" type="button" data-format="personal">Выбрать формат</button></article>
+          <article><h3>Сопровождение семьи</h3><p class="format-description">Один контакт для нескольких близких людей: координация медицинских вопросов и единый график, чтобы за одну поездку решить несколько задач.</p><p class="format-price"><span>от</span> <strong>€6 990</strong></p><button class="button button-dark format-cta" type="button" data-format="family">Выбрать формат</button></article>
         </div>
         <p class="formats-note">Указана начальная стоимость моей работы. Медицинские услуги, проживание и другие дополнительные расходы оплачиваются отдельно.</p>
       </div>
@@ -133,6 +133,16 @@
       <div class="shell contact-grid"><div><p class="eyebrow">09 / КОНТАКТ</p><h2 id="contact-title">Расскажите о своей ситуации</h2><p>Напишите мне в WhatsApp несколько строк, и мы спокойно всё обсудим. Отвечаю лично. Всё, что вы пришлёте, остаётся конфиденциальным и используется только для вашего запроса.</p></div><a class="button button-dark" href="https://wa.me/491777868304" target="_blank" rel="noopener noreferrer">Написать в WhatsApp</a></div>
     </section>
   </main>
+
+  <dialog class="format-dialog" aria-labelledby="format-dialog-title">
+    <div class="format-dialog-inner">
+      <button class="format-dialog-close" type="button" aria-label="Закрыть">×</button>
+      <p class="eyebrow format-dialog-label">ФОРМАТ СОПРОВОЖДЕНИЯ</p>
+      <h2 id="format-dialog-title"></h2>
+      <ul class="format-dialog-list"></ul>
+      <a class="button button-dark format-dialog-contact" href="https://wa.me/491777868304" target="_blank" rel="noopener noreferrer">Связаться с Натальей</a>
+    </div>
+  </dialog>
 
   <footer class="site-footer">
     <div class="shell footer-main">
