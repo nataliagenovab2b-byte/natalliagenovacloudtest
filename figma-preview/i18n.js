@@ -143,4 +143,13 @@ if (language === 'en') {
   document.querySelectorAll('a[href^="index.html#"]').forEach(a=>a.href=a.href.replace('index.html#','index.html?lang=en#'));
   document.querySelectorAll('a[href="index.html"]').forEach(a=>a.href='index.html?lang=en');
   set('.all-stories', 'All patient stories and articles');
+  for (const selector of ['.main-nav', '.mobile-nav', '.footer-main nav:first-of-type']) {
+    const nav = document.querySelector(selector);
+    if (nav && !nav.querySelector('a[href^="blog.html"]')) {
+      const link = document.createElement('a');
+      link.href = 'blog.html?lang=en';
+      link.textContent = 'Blog';
+      nav.append(link);
+    }
+  }
 }
