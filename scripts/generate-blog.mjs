@@ -26,7 +26,7 @@ function markdown(value) {
 }
 
 const files = (await readdir(input)).filter(name => name.endsWith('.md')).sort();
-const postDates = ['2026-11-15','2026-11-18','2026-11-20','2026-11-23','2026-11-25','2026-11-28','2026-11-30','2026-12-03','2026-12-06','2026-12-09'];
+const postDates = ['2026-11-15','2026-11-18','2026-11-20','2026-11-23','2026-11-25','2026-11-28','2026-11-30','2026-12-03','2026-12-06','2026-12-09','2026-12-10'];
 const articles = await Promise.all(files.map(async file => {
   const raw = await readFile(resolve(input, file), 'utf8');
   const boundary = raw.indexOf('\n---\n');
@@ -47,12 +47,12 @@ const articles = await Promise.all(files.map(async file => {
   if (new Set(keywords.map(x => x.toLowerCase())).size < 10) throw new Error(`${file}: ten distinct keyword phrases required`);
   return {slug,title,description,keywords,sources,body,minutes:Math.max(1,Math.ceil(body.split(/\s+/).length/200))};
 }));
-if (articles.length !== 10 || new Set(articles.map(x => x.slug)).size !== 10) throw new Error('Blog requires exactly ten unique articles');
+if (articles.length !== 11 || new Set(articles.map(x => x.slug)).size !== 11) throw new Error('Blog requires exactly eleven unique articles');
 articles.forEach((article, index) => {
   article.date = new Date(`${postDates[index]}T00:00:00Z`);
   article.dateISO = article.date.toISOString().slice(0, 10);
   article.dateLabel = new Intl.DateTimeFormat('en-US', {month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}).format(article.date);
-  article.scheduled = article.dateISO > '2026-12-09';
+  article.scheduled = article.dateISO > '2026-12-10';
 });
 
 const header = prefix => `<header class="site-header" id="top"><div class="header-shell"><a class="brand" href="${prefix}index.html?lang=en" aria-label="Natallia Genova — home"><img src="${prefix}assets/logo.png" alt="Natallia Genova Private Medical Guidance"></a><nav class="main-nav" aria-label="Main navigation"><a href="${prefix}index.html?lang=en#services">Areas of support</a><a href="${prefix}index.html?lang=en#approach">My approach</a><a href="${prefix}index.html?lang=en#about">About me</a><a href="${prefix}index.html?lang=en#formats">My services</a><a href="${prefix}stories.html?lang=en">Client stories</a><a href="${prefix}blog.html?lang=en" aria-current="page">Blog</a><a href="${prefix}b2b.html">For clinics (RU)</a></nav><a class="lang-switch" href="${prefix}index.html?lang=ru" lang="ru" aria-label="На главную на русском">RU</a><button class="menu-toggle" type="button" aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu"><span></span><span></span><span></span></button></div><nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden><a href="${prefix}index.html?lang=en#services">Areas of support</a><a href="${prefix}index.html?lang=en#approach">My approach</a><a href="${prefix}index.html?lang=en#about">About me</a><a href="${prefix}index.html?lang=en#formats">My services</a><a href="${prefix}stories.html?lang=en">Client stories</a><a href="${prefix}blog.html?lang=en">Blog</a><a href="${prefix}index.html?lang=en#contact">Contact</a></nav></header>`;
@@ -71,7 +71,7 @@ for (const directory of [source, root]) await writeFile(resolve(directory, 'blog
 for (const directory of [resolve(source,'blog'), resolve(root,'blog')]) await mkdir(directory,{recursive:true});
 
 for (const article of articles) {
-  const related = articles.filter(x => x.slug !== article.slug).map(x => `<li><a href="${x.slug}.html">${escape(x.title)}</a></li>`).join('');
+  const related = articles.filter(x => x.slug !== article.slug && (article.dateISO === '2026-12-10' || x.dateISO !== '2026-12-10')).map(x => `<li><a href="${x.slug}.html">${escape(x.title)}</a></li>`).join('');
   const storyLinks = patientStories.map(([title,id,summary]) => `<li><a href="../stories.html?lang=en#${id}">${escape(title)}</a><span>${escape(summary)}</span></li>`).join('');
   const sources = article.sources.map((x,i) => `<li id="source-${i+1}"><a href="${escape(x.url)}" target="_blank" rel="noopener noreferrer">${escape(x.label)}</a></li>`).join('');
   const content = `<article class="blog-article shell"><p class="eyebrow"><a href="../blog.html?lang=en">BLOG</a> / ${article.minutes} MIN READ</p><h1>${escape(article.title)}</h1><p class="blog-deck">${escape(article.description)}</p><p class="blog-byline">By <strong>Natallia Genova, MHBA</strong> · <time datetime="${article.dateISO}">${article.scheduled ? 'Scheduled for ' : ''}${article.dateLabel}</time> · ${article.minutes} min read</p><div class="blog-prose">${markdown(article.body)}</div><section class="blog-sources" aria-label="Open sources"><h2>Open sources</h2><ol>${sources}</ol></section><section class="blog-related" aria-label="Related articles"><h2>Related articles</h2><ul>${related}</ul></section><section class="blog-stories" aria-label="Patient stories"><h2>From the patient stories</h2><p>These are summaries of published case narratives, not direct patient quotations or evidence of a typical outcome.</p><ul>${storyLinks}</ul></section></article>`;
