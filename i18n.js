@@ -15,6 +15,7 @@ if (language === 'en') {
   const setMany = (selector, values) => document.querySelectorAll(selector).forEach((element, index) => { if (values[index] !== undefined) element.textContent = values[index]; });
   setMany('.main-nav a', ['Areas of support', 'My approach', 'About me', 'My services', 'Client stories', 'For clinics (RU)']);
   setMany('.mobile-nav a', ['Areas of support', 'My approach', 'About me', 'My services', 'Client stories', 'For clinics (RU)', 'Contact']);
+  document.querySelectorAll('.site-header .main-nav a[href$="#services"], .site-header .mobile-nav a[href$="#services"]').forEach(link => link.remove());
   set('.footer-brand strong', 'Natallia Genova');
   set('.footer-brand p', 'Your trusted person in German medicine');
   setMany('.footer-main nav:first-of-type a', ['Areas of support', 'My approach', 'About me', 'My services', 'Patient stories', 'For clinics (RU)']);
