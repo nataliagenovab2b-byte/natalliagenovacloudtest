@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "natalliagenova-admin",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-12",
+  "routes": [
+    { "pattern": "natalliagenova.com/api/admin/*", "zone_name": "natalliagenova.com" }
+  ]
+}

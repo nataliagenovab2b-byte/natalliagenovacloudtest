@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#f5f4ef">
+  <link rel="icon" type="image/png" href="assets/favicon-nb.png">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+  <title>Управление сайтом — Natallia Genova</title>
+</head>
+<body>
+  <header class="admin-header"><a href="index.html" aria-label="На сайт"><img src="assets/logo.png" alt="Natallia Genova"></a><span>Управление сайтом</span><button id="logout" type="button" hidden>Выйти</button></header>
+  <main>
+    <section id="login-screen" class="login-card" aria-labelledby="login-title">
+      <p class="kicker">PRIVATE MEDICAL GUIDANCE</p><h1 id="login-title">Вход в редактор</h1>
+      <form id="login-form"><label for="login-code">Ключ доступа</label><input id="login-code" type="password" autocomplete="current-password" required minlength="16"><button class="primary" type="submit">Войти</button></form>
+      <button id="show-register" class="text-button" type="button">Добавить администратора</button>
+      <p id="login-status" class="status" role="status"></p>
+    </section>
+    <section id="dashboard" class="dashboard" hidden>
+      <aside class="sidebar" aria-label="Разделы редактирования"><div class="sidebar-head"><p class="kicker">СОДЕРЖАНИЕ</p><strong id="admin-name"></strong></div><nav id="editor-nav"></nav></aside>
+      <div class="workspace"><div class="workspace-head"><div><p class="kicker" id="workspace-kicker">РЕДАКТОР</p><h1 id="workspace-title">Разделы сайта</h1></div><a id="open-page" href="index.html" target="_blank" rel="noopener noreferrer">Открыть страницу</a></div><p id="workspace-status" class="status" role="status"></p><div id="editor-content"></div></div>
+    </section>
+  </main>
+  <dialog id="register-dialog"><form id="register-form" method="dialog"><div class="dialog-head"><h2>Добавить администратора</h2><button id="close-register" class="icon-button" type="button" aria-label="Закрыть">×</button></div><p>Новый ключ будет использоваться для входа. Сохраните его в надёжном месте: после создания он не показывается.</p><label for="new-admin-code">Код нового администратора</label><input id="new-admin-code" type="password" autocomplete="new-password" minlength="16" required><label for="invite-code">Код добавления</label><input id="invite-code" type="password" autocomplete="off" minlength="16" required><button class="primary" type="submit">Создать администратора</button><p id="register-status" class="status" role="status"></p></form></dialog>
+</body>
+</html>
