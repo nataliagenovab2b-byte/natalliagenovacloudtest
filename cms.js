@@ -35,7 +35,7 @@ window.__cmsPage = cmsPage;
 window.__cmsReady = (async () => {
   try {
     const editing = new URLSearchParams(location.search).has('cms-editor');
-    const url = editing ? `/api/admin/content?page=${encodeURIComponent(cmsPage)}&lang=${cmsLang}` : '/content/overrides.json';
+    const url = editing ? `/api/admin/content?page=${encodeURIComponent(cmsPage)}&lang=${cmsLang}` : '/figma-preview/content/overrides.json';
     const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) return;
     const result = await response.json();
