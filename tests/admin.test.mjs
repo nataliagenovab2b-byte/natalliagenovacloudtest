@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../admin-worker/src/index.js';
+import { hashKey } from '../admin-worker/src/auth.js';
 
 const origin = 'https://natalliagenova.com';
-function fakeGitHub() {
+const superCode = 'test-super-admin-key-123456';
+const inviteCode = 'test-invite-code-123456789';
+async function fakeGitHub() {
   const files = new Map([
-    ['admin/accounts.json', Buffer.from('{"admins":[],"invite":null}\n')],
+    ['admin/accounts.json', Buffer.from(JSON.stringify({ admins: [], super: await hashKey(superCode), invite: await hashKey(inviteCode) }))],
     ['figma-preview/content/overrides.json', Buffer.from('{}\n')],
   ]);
   const sha = bytes => `sha-${bytes.length}-${bytes[0] || 0}`;
@@ -41,10 +44,7 @@ function fakeGitHub() {
   return { files, restore: () => { globalThis.fetch = originalFetch; } };
 }
 function environment() {
-  return {
-    GITHUB_TOKEN: 'test-github-token', SUPER_ADMIN_KEY: 'test-super-admin-key-123456',
-    INITIAL_INVITE_KEY: 'test-invite-code-123456789', AUTH_PEPPER: 'test-pepper-secret-12345678901234567890',
-  };
+  return { GITHUB_TOKEN: 'test-github-token' };
 }
 async function call(env, path, method = 'GET', body, cookie, customOrigin = origin) {
   const headers = { Origin: customOrigin, 'CF-Connecting-IP': '127.0.0.2' };
@@ -55,13 +55,13 @@ async function call(env, path, method = 'GET', body, cookie, customOrigin = orig
 }
 
 test('GitHub-backed admin login, role checks, edits, image uploads, articles and invite rotation', async () => {
-  const github = fakeGitHub();
+  const github = await fakeGitHub();
   try {
     const env = environment();
     assert.equal((await call(env, '/api/admin/me')).status, 401);
-    assert.equal((await call(env, '/api/admin/login', 'POST', { code: env.SUPER_ADMIN_KEY }, null, 'https://other.example')).status, 403);
+    assert.equal((await call(env, '/api/admin/login', 'POST', { code: superCode }, null, 'https://other.example')).status, 403);
     assert.equal((await call(env, '/api/admin/login', 'POST', { code: 'wrong-but-long-enough-code' })).status, 401);
-    const superLogin = await call(env, '/api/admin/login', 'POST', { code: env.SUPER_ADMIN_KEY });
+    const superLogin = await call(env, '/api/admin/login', 'POST', { code: superCode });
     assert.equal(superLogin.status, 200);
     const superCookie = superLogin.headers.get('Set-Cookie').split(';')[0];
     assert.match(superLogin.headers.get('Set-Cookie'), /HttpOnly; Secure; SameSite=Strict/);
@@ -69,7 +69,7 @@ test('GitHub-backed admin login, role checks, edits, image uploads, articles and
 
     const adminKey = 'test-regular-admin-key-123456';
     assert.equal((await call(env, '/api/admin/register', 'POST', { code: adminKey, inviteCode: 'wrong-but-long-enough-code' })).status, 403);
-    assert.equal((await call(env, '/api/admin/register', 'POST', { code: adminKey, inviteCode: env.INITIAL_INVITE_KEY })).status, 201);
+    assert.equal((await call(env, '/api/admin/register', 'POST', { code: adminKey, inviteCode })).status, 201);
     assert.doesNotMatch(github.files.get('admin/accounts.json').toString(), /test-regular-admin-key/);
     const adminLogin = await call(env, '/api/admin/login', 'POST', { code: adminKey });
     assert.equal(adminLogin.status, 200);
@@ -101,7 +101,7 @@ test('GitHub-backed admin login, role checks, edits, image uploads, articles and
     assert.equal((await listing.json()).posts[0].localizations.en.title, 'Test article');
 
     assert.equal((await call(env, '/api/admin/invite', 'PUT', { code: 'another-invite-code-123456' }, superCookie)).status, 200);
-    assert.equal((await call(env, '/api/admin/register', 'POST', { code: 'second-admin-key-12345678', inviteCode: env.INITIAL_INVITE_KEY })).status, 403);
+    assert.equal((await call(env, '/api/admin/register', 'POST', { code: 'second-admin-key-12345678', inviteCode })).status, 403);
     assert.equal((await call(env, '/api/admin/register', 'POST', { code: 'second-admin-key-12345678', inviteCode: 'another-invite-code-123456' })).status, 201);
     const accounts = JSON.parse(github.files.get('admin/accounts.json'));
     const firstId = accounts.admins[0].id;

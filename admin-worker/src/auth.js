@@ -4,13 +4,13 @@ const SESSION_SECONDS = 2 * 60 * 60;
 const failures = new Map();
 
 export const ACCOUNTS_PATH = 'admin/accounts.json';
-export const EMPTY_ACCOUNTS = { admins: [], invite: null };
+export const EMPTY_ACCOUNTS = { admins: [], super: null, invite: null };
 export const reply = (status, body, headers = {}) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
 export const validKey = value => typeof value === 'string' && value.length >= 16 && value.length <= 128 && !/[\u0000-\u001f\u007f]/.test(value);
 export const validLanguage = value => value === 'ru' || value === 'en';
 export const validPage = value => typeof value === 'string' && /^[a-z0-9/_-]{1,120}$/.test(value);
 export const validField = value => typeof value === 'string' && /^[a-z0-9/_:.-]{1,160}$/.test(value);
-export const configured = env => !!(env.GITHUB_TOKEN && env.SUPER_ADMIN_KEY && env.INITIAL_INVITE_KEY && env.AUTH_PEPPER);
+export const configured = env => !!env.GITHUB_TOKEN;
 export const sameOrigin = request => request.headers.get('Origin') === new URL(request.url).origin;
 
 export async function readJson(request, maxBytes = 256_000) {
@@ -34,8 +34,6 @@ async function hmac(value, secret) {
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(value)));
 }
-export const fingerprint = async (value, pepper) => b64(await hmac(`key:${value}`, pepper));
-export const matchesSecret = async (value, secret, pepper) => !!secret && equal(unb64(await fingerprint(value, pepper)), unb64(await fingerprint(secret, pepper)));
 export async function hashKey(value, salt = b64(crypto.getRandomValues(new Uint8Array(16)))) {
   const key = await crypto.subtle.importKey('raw', encoder.encode(value), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: unb64(salt), iterations: 210_000, hash: 'SHA-256' }, key, 256);
@@ -47,7 +45,7 @@ export async function matchesHash(value, salt, expected) {
 }
 export async function issueSession(env, role, id = null, version = null) {
   const payload = b64(encoder.encode(JSON.stringify({ role, id, version, exp: Date.now() + SESSION_SECONDS * 1000 })));
-  const signature = b64(await hmac(`session:${payload}`, env.AUTH_PEPPER));
+  const signature = b64(await hmac(`session:${payload}`, env.GITHUB_TOKEN));
   return `${COOKIE}=${payload}.${signature}; Path=/; Max-Age=${SESSION_SECONDS}; HttpOnly; Secure; SameSite=Strict`;
 }
 export const clearSession = () => `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;
@@ -56,17 +54,16 @@ export async function session(request, env, repo) {
   if (!raw || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(raw)) return null;
   const [payload, signature] = raw.split('.');
   try {
-    if (!equal(unb64(signature), await hmac(`session:${payload}`, env.AUTH_PEPPER))) return null;
+    if (!equal(unb64(signature), await hmac(`session:${payload}`, env.GITHUB_TOKEN))) return null;
     const data = JSON.parse(new TextDecoder().decode(unb64(payload)));
     if (!data.exp || data.exp <= Date.now()) return null;
+    const { data: accounts } = await repo.json(ACCOUNTS_PATH, EMPTY_ACCOUNTS);
     if (data.role === 'super') {
-      const version = await fingerprint(env.SUPER_ADMIN_KEY, env.AUTH_PEPPER);
-      return data.version === version ? { role: 'super', name: 'Super admin' } : null;
+      return accounts.super && data.version === accounts.super.hash ? { role: 'super', name: 'Super admin' } : null;
     }
     if (data.role !== 'admin' || typeof data.id !== 'string') return null;
-    const { data: accounts } = await repo.json(ACCOUNTS_PATH, EMPTY_ACCOUNTS);
     const admin = accounts.admins.find(item => item.id === data.id);
-    return admin && data.version === admin.fingerprint ? { role: 'admin', id: admin.id, name: admin.name } : null;
+    return admin && data.version === admin.key_hash ? { role: 'admin', id: admin.id, name: admin.name } : null;
   } catch { return null; }
 }
 export function limited(request) {

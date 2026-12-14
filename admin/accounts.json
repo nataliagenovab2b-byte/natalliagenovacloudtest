@@ -1,4 +1,11 @@
 {
   "admins": [],
-  "invite": null
+  "super": {
+    "salt": "pNc5HpRSAJM9NVKScW6yFg",
+    "hash": "D2-H5LtsT09ba5yrvilZWkE0uf1zaqNjgceSJAJjMZo"
+  },
+  "invite": {
+    "salt": "DVyYT59m4FXAUK-m8re2ew",
+    "hash": "CihUs-MpZaROtPHUzxQoRrNZuf1TuO6Q9gYhdfos6JQ"
+  }
 }

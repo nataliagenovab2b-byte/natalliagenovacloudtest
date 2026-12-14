@@ -2,7 +2,7 @@ import { GitHubRepo, GitHubError } from './github.js';
 import {
   ACCOUNTS_PATH, EMPTY_ACCOUNTS, reply, readJson, sameOrigin, validLanguage, validPage,
   validField, validKey, configured, session, issueSession, clearSession, limited,
-  failAttempt, clearAttempts, fingerprint, hashKey, matchesHash, matchesSecret,
+  failAttempt, clearAttempts, hashKey, matchesHash,
 } from './auth.js';
 
 const CONTENT_PATH = 'figma-preview/content/overrides.json';
@@ -20,8 +20,14 @@ class ApiError extends Error {
 const reject = (code, status) => { throw new ApiError(code, status); };
 
 async function accounts(repo) { return (await repo.json(ACCOUNTS_PATH, EMPTY_ACCOUNTS)).data; }
-async function inviteMatches(value, env, data) {
-  return data.invite ? matchesHash(value, data.invite.salt, data.invite.hash) : matchesSecret(value, env.INITIAL_INVITE_KEY, env.AUTH_PEPPER);
+async function inviteMatches(value, data) { return !!data.invite && matchesHash(value, data.invite.salt, data.invite.hash); }
+async function codeInUse(value, data, exceptId = null) {
+  if (data.super && await matchesHash(value, data.super.salt, data.super.hash)) return true;
+  if (await inviteMatches(value, data)) return true;
+  for (const admin of data.admins) {
+    if (admin.id !== exceptId && await matchesHash(value, admin.salt, admin.key_hash)) return true;
+  }
+  return false;
 }
 function validateLocalization(locales) {
   if (!locales || typeof locales !== 'object' || Array.isArray(locales)) return null;
@@ -52,14 +58,14 @@ async function handle({ request, env }, path) {
     const body = await readJson(request, 2048);
     if (!validKey(body?.code)) { failAttempt(request); return bad('invalid_code', 401); }
     let role = null, id = null, version = null;
-    if (await matchesSecret(body.code, env.SUPER_ADMIN_KEY, env.AUTH_PEPPER)) {
-      role = 'super'; version = await fingerprint(env.SUPER_ADMIN_KEY, env.AUTH_PEPPER);
+    const data = await accounts(repo);
+    if (data.super && await matchesHash(body.code, data.super.salt, data.super.hash)) {
+      role = 'super'; version = data.super.hash;
     } else {
-      const fp = await fingerprint(body.code, env.AUTH_PEPPER);
-      const data = await accounts(repo);
-      const admin = data.admins.find(item => item.fingerprint === fp);
-      if (admin && await matchesHash(body.code, admin.salt, admin.key_hash)) {
-        role = 'admin'; id = admin.id; version = admin.fingerprint;
+      for (const admin of data.admins) {
+        if (await matchesHash(body.code, admin.salt, admin.key_hash)) {
+          role = 'admin'; id = admin.id; version = admin.key_hash; break;
+        }
       }
     }
     if (!role) { failAttempt(request); return bad('invalid_code', 401); }
@@ -72,16 +78,14 @@ async function handle({ request, env }, path) {
     const body = await readJson(request, 4096);
     const data = await accounts(repo);
     if (!validKey(body?.code) || !validKey(body?.inviteCode) ||
-      !await inviteMatches(body.inviteCode, env, data) ||
-      await matchesSecret(body.code, env.SUPER_ADMIN_KEY, env.AUTH_PEPPER) ||
-      await inviteMatches(body.code, env, data)) {
+      !await inviteMatches(body.inviteCode, data) || await codeInUse(body.code, data)) {
       failAttempt(request); return bad('invalid_registration', 403);
     }
-    const id = crypto.randomUUID(), fp = await fingerprint(body.code, env.AUTH_PEPPER);
+    const id = crypto.randomUUID();
     const { salt, hash } = await hashKey(body.code);
-    const result = await repo.mutateJson(ACCOUNTS_PATH, EMPTY_ACCOUNTS, current => {
-      if (current.admins.some(item => item.fingerprint === fp)) return reject('code_already_used', 409);
-      current.admins.push({ id, name: `Admin ${current.admins.length + 1}`, fingerprint: fp, salt, key_hash: hash, created_at: Date.now() });
+    const result = await repo.mutateJson(ACCOUNTS_PATH, EMPTY_ACCOUNTS, async current => {
+      if (await codeInUse(body.code, current)) return reject('code_already_used', 409);
+      current.admins.push({ id, name: `Admin ${current.admins.length + 1}`, salt, key_hash: hash, created_at: Date.now() });
       return { id, name: current.admins.at(-1).name };
     }, 'Add website administrator');
     clearAttempts(request);
@@ -103,11 +107,11 @@ async function handle({ request, env }, path) {
     }
     if (!id && method === 'POST') {
       const body = await readJson(request, 4096);
-      if (!validKey(body?.code) || await matchesSecret(body.code, env.SUPER_ADMIN_KEY, env.AUTH_PEPPER)) return bad('invalid_code');
-      const fp = await fingerprint(body.code, env.AUTH_PEPPER), { salt, hash } = await hashKey(body.code), newId = crypto.randomUUID();
-      const result = await repo.mutateJson(ACCOUNTS_PATH, EMPTY_ACCOUNTS, data => {
-        if (data.admins.some(item => item.fingerprint === fp)) return reject('code_already_used', 409);
-        data.admins.push({ id: newId, name: `Admin ${data.admins.length + 1}`, fingerprint: fp, salt, key_hash: hash, created_at: Date.now() });
+      if (!validKey(body?.code)) return bad('invalid_code');
+      const { salt, hash } = await hashKey(body.code), newId = crypto.randomUUID();
+      const result = await repo.mutateJson(ACCOUNTS_PATH, EMPTY_ACCOUNTS, async data => {
+        if (await codeInUse(body.code, data)) return reject('code_already_used', 409);
+        data.admins.push({ id: newId, name: `Admin ${data.admins.length + 1}`, salt, key_hash: hash, created_at: Date.now() });
         return { id: newId, name: data.admins.at(-1).name };
       }, 'Add website administrator');
       return reply(201, { account: result });
@@ -116,15 +120,14 @@ async function handle({ request, env }, path) {
       const body = await readJson(request, 4096);
       if (body.name === undefined && body.code === undefined) return bad();
       if (body.name !== undefined && !validText(body.name, 80)) return bad('invalid_name');
-      if (body.code !== undefined && (!validKey(body.code) || await matchesSecret(body.code, env.SUPER_ADMIN_KEY, env.AUTH_PEPPER))) return bad('invalid_code');
-      const fp = body.code === undefined ? null : await fingerprint(body.code, env.AUTH_PEPPER);
+      if (body.code !== undefined && !validKey(body.code)) return bad('invalid_code');
       const credential = body.code === undefined ? null : await hashKey(body.code);
-      await repo.mutateJson(ACCOUNTS_PATH, EMPTY_ACCOUNTS, data => {
+      await repo.mutateJson(ACCOUNTS_PATH, EMPTY_ACCOUNTS, async data => {
         const admin = data.admins.find(item => item.id === id);
         if (!admin) return reject('not_found', 404);
-        if (fp && data.admins.some(item => item.id !== id && item.fingerprint === fp)) return reject('code_already_used', 409);
+        if (credential && await codeInUse(body.code, data, id)) return reject('code_already_used', 409);
         if (body.name !== undefined) admin.name = body.name.trim();
-        if (fp) { admin.fingerprint = fp; admin.salt = credential.salt; admin.key_hash = credential.hash; }
+        if (credential) { admin.salt = credential.salt; admin.key_hash = credential.hash; }
         return true;
       }, 'Update website administrator');
       return reply(200, { ok: true });
@@ -141,7 +144,8 @@ async function handle({ request, env }, path) {
   if (path === 'invite' && method === 'PUT') {
     if (user.role !== 'super') return bad('forbidden', 403);
     const body = await readJson(request, 4096);
-    if (!validKey(body?.code) || await matchesSecret(body.code, env.SUPER_ADMIN_KEY, env.AUTH_PEPPER)) return bad('invalid_code');
+    const data = await accounts(repo);
+    if (!validKey(body?.code) || (data.super && await matchesHash(body.code, data.super.salt, data.super.hash))) return bad('invalid_code');
     const credential = await hashKey(body.code);
     await repo.mutateJson(ACCOUNTS_PATH, EMPTY_ACCOUNTS, data => { data.invite = credential; return true; }, 'Rotate website administrator invitation code');
     return reply(200, { ok: true });
