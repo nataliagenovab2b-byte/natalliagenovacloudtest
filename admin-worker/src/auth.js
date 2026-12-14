@@ -36,7 +36,7 @@ async function hmac(value, secret) {
 }
 export async function hashKey(value, salt = b64(crypto.getRandomValues(new Uint8Array(16)))) {
   const key = await crypto.subtle.importKey('raw', encoder.encode(value), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: unb64(salt), iterations: 210_000, hash: 'SHA-256' }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: unb64(salt), iterations: 100_000, hash: 'SHA-256' }, key, 256);
   return { salt, hash: b64(new Uint8Array(bits)) };
 }
 export async function matchesHash(value, salt, expected) {

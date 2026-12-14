@@ -2,10 +2,10 @@
   "admins": [],
   "super": {
     "salt": "pNc5HpRSAJM9NVKScW6yFg",
-    "hash": "D2-H5LtsT09ba5yrvilZWkE0uf1zaqNjgceSJAJjMZo"
+    "hash": "alHNzdO7y0MZFZFxwgGl_xfFac455jowSlfiZ6Kppts"
   },
   "invite": {
     "salt": "DVyYT59m4FXAUK-m8re2ew",
-    "hash": "CihUs-MpZaROtPHUzxQoRrNZuf1TuO6Q9gYhdfos6JQ"
+    "hash": "1Vf-sHBdr0DPrG8MZSLYjLCMe5Z1L5-DOEFLmjHZC1M"
   }
 }
