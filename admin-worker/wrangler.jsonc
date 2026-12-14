@@ -3,6 +3,13 @@
   "name": "natalliagenova-admin",
   "main": "src/index.js",
   "compatibility_date": "2026-12-12",
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+      "persist": true
+    }
+  },
   "routes": [
     { "pattern": "natalliagenova.com/api/admin/*", "zone_name": "natalliagenova.com" }
   ]
