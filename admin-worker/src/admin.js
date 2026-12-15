@@ -7,6 +7,7 @@ import {
 
 const CONTENT_PATH = 'figma-preview/content/overrides.json';
 const POST_PREFIX = 'admin/posts/';
+const PUBLIC_POSTS = 'figma-preview/content/posts.json';
 const IMAGE_PREFIX = 'figma-preview/assets/uploads/';
 const bad = (code = 'invalid_request', status = 400) => reply(status, { error: code });
 const validText = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
@@ -29,22 +30,112 @@ async function codeInUse(value, data, exceptId = null) {
   }
   return false;
 }
+function fieldError(lang, field, reason, line) {
+  const error = new ApiError('invalid_content');
+  error.details = { lang, field, reason, line };
+  throw error;
+}
+
+function parseSources(input, lang) {
+  const lines = typeof input === 'string' ? input.split(/\r?\n/) : input ?? [];
+  if (!Array.isArray(lines)) fieldError(lang, 'sources', 'invalid');
+  const sources = [];
+  for (const [index, source] of lines.entries()) {
+    let label = source?.label, url = source?.url;
+    if (typeof source === 'string' || (typeof label === 'string' && url === '')) {
+      const line = (typeof source === 'string' ? source : label).trim().replace(/^(?:[-*•]|\d+[.)])\s+/, '');
+      if (!line) continue;
+      if (line.length > 3100) fieldError(lang, 'sources', 'label', index + 1);
+      const markdown = line.match(/^\[(.+)\]\((https:\/\/\S+)\)$/i);
+      const named = line.match(/^(.*?)\s*\|\s*(.*)$/);
+      const link = line.match(/^(?:(.*?)\s+)?(https:\/\/\S+)$/i);
+      const match = markdown || named || link;
+      if (match) {
+        label = (match[1] || '').trim().replace(/\s+[-—–]$/, '');
+        url = match[2];
+      } else {
+        if (/https?:|^[a-z]+:\/\//i.test(line)) fieldError(lang, 'sources', 'url', index + 1);
+        label = line; url = '';
+      }
+      if (named && !url) fieldError(lang, 'sources', 'url', index + 1);
+    }
+    if (sources.length >= 30) fieldError(lang, 'sources', 'count', index + 1);
+    if (typeof url !== 'string') fieldError(lang, 'sources', 'url', index + 1);
+    url = url.trim();
+    if (url) {
+      if (!/^https:\/\/[^\s\\]+$/i.test(url) || url.length > 2000) fieldError(lang, 'sources', 'url', index + 1);
+      let parsed;
+      try { parsed = new URL(url); } catch { fieldError(lang, 'sources', 'url', index + 1); }
+      if (parsed.username || parsed.password) fieldError(lang, 'sources', 'url', index + 1);
+      if (!label || label === url) label = parsed.hostname;
+    }
+    if (!validText(label, 1000)) fieldError(lang, 'sources', 'label', index + 1);
+    sources.push({ label: label.trim(), url });
+  }
+  return sources;
+}
+
 function validateLocalization(locales) {
-  if (!locales || typeof locales !== 'object' || Array.isArray(locales)) return null;
+  if (!locales || typeof locales !== 'object' || Array.isArray(locales)) fieldError(null, 'title', 'empty');
   const result = {};
   for (const lang of ['ru', 'en']) {
     const item = locales[lang];
-    if (!item) continue;
-    if (!validText(item.title, 250) || !validText(item.body, 200_000) || typeof item.summary !== 'string' || item.summary.length > 1000) return null;
-    if (!Array.isArray(item.sources) || item.sources.length > 30) return null;
-    const sources = [];
-    for (const source of item.sources) {
-      if (!source || !validText(source.label, 200) || typeof source.url !== 'string' || source.url.length > 2000 || !/^https:\/\/[^\s]+$/i.test(source.url)) return null;
-      sources.push({ label: source.label.trim(), url: source.url.trim() });
+    if (item == null) continue;
+    const fields = {};
+    for (const [key, limit] of Object.entries({ title: 250, summary: 1000, body: 200_000 })) {
+      const input = item[key] ?? '';
+      if (typeof input !== 'string') fieldError(lang, key, 'invalid');
+      const value = input.replace(/\r\n?|[\u000b\u000c]/g, '\n').trim();
+      if (value.length > limit) fieldError(lang, key, 'length');
+      if (value && !validText(value, limit)) fieldError(lang, key, 'invalid');
+      fields[key] = value;
     }
-    result[lang] = { title: item.title.trim(), summary: item.summary.trim(), body: item.body.trim(), sources };
+    const sources = parseSources(item.sources, lang);
+    if (!fields.title && !fields.body && !fields.summary && !sources.length) continue;
+    if (!fields.title) fieldError(lang, 'title', 'required');
+    if (!fields.body) fieldError(lang, 'body', 'required');
+    result[lang] = { ...fields, sources };
   }
-  return Object.keys(result).length ? result : null;
+  if (!Object.keys(result).length) fieldError(null, 'title', 'empty');
+  return result;
+}
+
+async function imageData(file) {
+  if (!(file instanceof File) || file.size < 16) reject('invalid_image');
+  if (file.size > 5_000_000) reject('file_too_large', 413);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const png = [0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((value, index) => bytes[index] === value);
+  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const webp = String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
+  const ext = png ? 'png' : jpeg ? 'jpg' : webp ? 'webp' : null;
+  if (!ext) reject('invalid_image_type');
+  return { bytes, name: `${crypto.randomUUID()}.${ext}` };
+}
+
+async function readPost(request) {
+  const limit = 900_000;
+  if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('multipart/form-data')) {
+    return { body: await readJson(request, limit), files: [] };
+  }
+  if (Number(request.headers.get('Content-Length')) > 26_000_000) reject('too_large', 413);
+  let form;
+  try { form = await request.formData(); } catch { reject('invalid_request'); }
+  const json = form.get('post');
+  if (typeof json !== 'string') reject('invalid_request');
+  if (new TextEncoder().encode(json).length > limit) reject('too_large', 413);
+  try { return { body: JSON.parse(json), files: form.getAll('image') }; } catch { reject('invalid_json'); }
+}
+
+async function savePublication(repo, head, id, post, entries, message) {
+  const catalog = await repo.raw(PUBLIC_POSTS, head.sha);
+  if (!catalog) reject('catalog_unavailable', 503);
+  const current = JSON.parse(new TextDecoder().decode(catalog));
+  const published = current.filter(item => item.id !== id && item.status === 'published');
+  if (post?.status === 'published') published.push(post);
+  published.sort((first, second) => second.published_at - first.published_at);
+  entries.push(post ? { path: postPath(id), content: JSON.stringify(post) + '\n' } : { path: postPath(id), sha: null });
+  entries.push({ path: PUBLIC_POSTS, content: JSON.stringify(published) + '\n' });
+  await repo.commitFiles(head, entries, message);
 }
 
 async function handle({ request, env }, path) {
@@ -177,37 +268,52 @@ async function handle({ request, env }, path) {
   if (path === 'posts' && method === 'GET') {
     const kind = new URL(request.url).searchParams.get('kind');
     if (kind && !['article', 'story'].includes(kind)) return bad();
-    const paths = (await repo.list(POST_PREFIX)).filter(item => /^[0-9a-f-]{36}\.json$/.test(item.slice(POST_PREFIX.length)));
+    const files = await repo.list('');
+    const paths = files.filter(item => item.startsWith(POST_PREFIX) && /^[0-9a-f-]{36}\.json$/.test(item.slice(POST_PREFIX.length)));
+    const uploads = files.filter(item => item.startsWith(IMAGE_PREFIX)).map(item => item.slice('figma-preview'.length)).filter(validImage);
     const posts = (await Promise.all(paths.map(async item => (await repo.json(item, null)).data))).filter(item => item && (!kind || item.kind === kind));
     posts.sort((a, b) => b.updated_at - a.updated_at);
-    return reply(200, { posts });
+    return reply(200, { posts, uploads });
   }
   if (path === 'posts' && method === 'PUT') {
-    const body = await readJson(request);
+    const { body, files } = await readPost(request);
     if (!['article', 'story'].includes(body?.kind) || !['draft', 'published'].includes(body?.status)) return bad();
     const locales = validateLocalization(body.localizations);
-    if (!locales) return bad('invalid_content');
-    if (!Array.isArray(body.images) || body.images.length > 5 || new Set(body.images).size !== body.images.length || body.images.some(image => !validImage(image))) return bad('invalid_images');
-    for (const image of body.images) if (!await repo.exists(imagePath(image))) return bad('invalid_images');
+    if (!Array.isArray(body.images) || body.images.length > 5) return bad('invalid_images');
+    const existing = body.images.filter(image => image !== null);
+    if (existing.length + files.length !== body.images.length || new Set(existing).size !== existing.length || !existing.every(validImage)) return bad('invalid_images');
     const id = body.id || crypto.randomUUID();
-    if (!/^[0-9a-f-]{36}$/.test(id)) return bad('invalid_id');
-    const pathToPost = postPath(id);
-    const { data: old, sha } = await repo.json(pathToPost, null);
+    if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) return bad('invalid_id');
+    const head = await repo.head();
+    const { data: old } = await repo.json(postPath(id), null, head.sha);
+    if (body.id && !old) return bad('not_found', 404);
     if (old && old.kind !== body.kind) return bad('invalid_kind');
+    if (old && body.updated_at != null && body.updated_at !== old.updated_at) return bad('git_conflict', 409);
+    for (const image of existing) if (!await repo.exists(imagePath(image), head.sha)) return bad('invalid_images');
+    const entries = [];
+    const images = [];
+    for (const image of body.images) {
+      if (image !== null) { images.push(image); continue; }
+      const { bytes, name } = await imageData(files.shift());
+      entries.push({ path: `${IMAGE_PREFIX}${name}`, sha: await repo.blob(bytes) });
+      images.push(`/assets/uploads/${name}`);
+    }
     const post = {
       id, slug: old?.slug || `${body.kind}-${id}`, kind: body.kind, status: body.status,
       published_at: body.status === 'published' ? old?.published_at || Date.now() : null,
-      updated_at: Date.now(), localizations: locales, images: body.images,
+      updated_at: Date.now(), localizations: locales, images,
     };
-    await repo.putJson(pathToPost, post, `${old ? 'Update' : 'Add'} ${body.kind}`, sha);
-    return reply(200, { id, slug: post.slug, status: post.status, deployment: 'pending' });
+    if (new TextEncoder().encode(JSON.stringify(post)).length > 950_000) return bad('too_large', 413);
+    await savePublication(repo, head, id, post, entries, `${old ? 'Update' : 'Add'} ${body.kind}`);
+    return reply(200, { id, slug: post.slug, status: post.status, post, deployment: 'pending' });
   }
   if (path.startsWith('posts/') && method === 'DELETE') {
     const id = path.slice('posts/'.length);
     if (!/^[0-9a-f-]{36}$/.test(id)) return bad();
-    const existing = await repo.file(postPath(id));
+    const head = await repo.head();
+    const existing = await repo.file(postPath(id), head.sha);
     if (!existing) return bad('not_found', 404);
-    await repo.delete(postPath(id), 'Remove website publication', existing.sha);
+    await savePublication(repo, head, id, null, [], 'Remove website publication');
     return reply(200, { ok: true, deployment: 'pending' });
   }
 
@@ -224,15 +330,7 @@ async function handle({ request, env }, path) {
     const uploadBytes = await request.arrayBuffer();
     if (uploadBytes.byteLength > 5_500_000) return bad('file_too_large', 413);
     const form = await new Request(request.url, { method: 'POST', headers: { 'Content-Type': request.headers.get('Content-Type') || '' }, body: uploadBytes }).formData();
-    const file = form.get('image');
-    if (!(file instanceof File) || file.size > 5_000_000 || file.size < 16) return bad('invalid_image');
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const png = [0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((value, index) => bytes[index] === value);
-    const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-    const webp = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
-    const ext = png ? 'png' : jpeg ? 'jpg' : webp ? 'webp' : null;
-    if (!ext) return bad('invalid_image_type');
-    const name = `${crypto.randomUUID()}.${ext}`;
+    const { bytes, name } = await imageData(form.get('image'));
     const pathToImage = `${IMAGE_PREFIX}${name}`;
     await repo.put(pathToImage, bytes, 'Upload website image');
     return reply(201, { url: `/assets/uploads/${name}`, previewUrl: `/api/admin/preview?file=${encodeURIComponent(pathToImage)}`, deployment: 'pending' });
@@ -244,6 +342,7 @@ async function handle({ request, env }, path) {
 export async function onRequest(context, path) {
   try { return await handle(context, path); }
   catch (error) {
+    if (error instanceof ApiError && error.details) return reply(error.status, { error: error.code, ...error.details });
     if (error instanceof ApiError || error instanceof GitHubError) return bad(error.code, error.status);
     if (['content_type', 'too_large', 'invalid_json'].includes(error.message)) return bad(error.message, error.message === 'too_large' ? 413 : 400);
     console.error('Admin API error:', error?.name || 'unknown');

@@ -1,5 +1,6 @@
 // Stable field IDs are derived from the page, section and element type. Only authenticated
 // requests can save changes; this public script reads published overrides as plain text.
+const cmsRoot = new URL('.', document.currentScript.src).pathname.replace(/\/$/, '');
 const cmsPath = location.pathname.replace(/^.*?\/figma-preview\//, '/').replace(/^\//, '') || 'index.html';
 const cmsPage = cmsPath.replace(/\.html$/, '').replace(/[^a-z0-9/_-]/g, '-');
 const requestedLanguage = new URLSearchParams(location.search).get('lang');
@@ -35,7 +36,7 @@ window.__cmsPage = cmsPage;
 window.__cmsReady = (async () => {
   try {
     const editing = new URLSearchParams(location.search).has('cms-editor');
-    const url = editing ? `/api/admin/content?page=${encodeURIComponent(cmsPage)}&lang=${cmsLang}` : '/content/overrides.json';
+    const url = editing ? `/api/admin/content?page=${encodeURIComponent(cmsPage)}&lang=${cmsLang}` : `${cmsRoot}/content/overrides.json`;
     const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) return;
     const result = await response.json();
@@ -47,7 +48,7 @@ window.__cmsReady = (async () => {
       if (field.kind === 'url') {
         if (/^https:\/\/[^\s]+$/i.test(items[field.key])) element.href = items[field.key];
       } else if (field.kind === 'image') {
-        if (/^\/assets\/uploads\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(items[field.key])) element.src = items[field.key];
+        if (/^\/assets\/uploads\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(items[field.key])) element.src = cmsRoot + items[field.key];
       } else element.textContent = items[field.key];
       field.value = items[field.key];
     }

@@ -38,9 +38,9 @@ export class GitHubRepo {
     if (response.status === 204) return null;
     return response.json();
   }
-  async file(path) {
+  async file(path, ref = BRANCH) {
     try {
-      const result = await this.request('GET', `/contents/${pathUrl(path)}?ref=${BRANCH}`);
+      const result = await this.request('GET', `/contents/${pathUrl(path)}?ref=${ref}`);
       if (result.type !== 'file' || !result.content || result.encoding !== 'base64') throw new GitHubError(502, 'github_file_unavailable');
       return { sha: result.sha, bytes: decode64(result.content) };
     } catch (error) {
@@ -48,12 +48,12 @@ export class GitHubRepo {
       throw error;
     }
   }
-  async exists(path) {
-    try { await this.request('GET', `/contents/${pathUrl(path)}?ref=${BRANCH}`); return true; }
+  async exists(path, ref = BRANCH) {
+    try { await this.request('GET', `/contents/${pathUrl(path)}?ref=${ref}`); return true; }
     catch (error) { if (error.status === 404) return false; throw error; }
   }
-  async raw(path) {
-    const response = await fetch(`${API}/contents/${pathUrl(path)}?ref=${BRANCH}`, {
+  async raw(path, ref = BRANCH) {
+    const response = await fetch(`${API}/contents/${pathUrl(path)}?ref=${ref}`, {
       headers: {
         Authorization: `Bearer ${this.token}`,
         Accept: 'application/vnd.github.raw+json',
@@ -65,8 +65,8 @@ export class GitHubRepo {
     if (!response.ok) throw new GitHubError(502, 'github_unavailable');
     return new Uint8Array(await response.arrayBuffer());
   }
-  async json(path, fallback) {
-    const file = await this.file(path);
+  async json(path, fallback, ref = BRANCH) {
+    const file = await this.file(path, ref);
     if (!file) return { sha: null, data: structuredClone(fallback) };
     try { return { sha: file.sha, data: JSON.parse(decoder.decode(file.bytes)) }; }
     catch { throw new GitHubError(502, 'github_file_invalid'); }
@@ -78,6 +78,22 @@ export class GitHubRepo {
   }
   async putJson(path, data, message, sha = null) {
     return this.put(path, encoder.encode(JSON.stringify(data, null, 2) + '\n'), message, sha);
+  }
+  async head() {
+    const { sha, commit } = await this.request('GET', `/commits/${BRANCH}`);
+    return { sha, tree: commit.tree.sha };
+  }
+  async blob(bytes) {
+    const blob = await this.request('POST', '/git/blobs', { encoding: 'base64', content: encode64(bytes) });
+    return blob.sha;
+  }
+  async commitFiles(head, entries, message) {
+    const tree = await this.request('POST', '/git/trees', {
+      base_tree: head.tree,
+      tree: entries.map(entry => ({ mode: '100644', type: 'blob', ...entry })),
+    });
+    const commit = await this.request('POST', '/git/commits', { message, tree: tree.sha, parents: [head.sha] });
+    await this.request('PATCH', `/git/refs/heads/${BRANCH}`, { sha: commit.sha, force: false });
   }
   async mutateJson(path, fallback, update, message) {
     for (let attempt = 0; attempt < 3; attempt++) {

@@ -1,6 +1,6 @@
 const $ = selector => document.querySelector(selector);
 const create = (tag, value, className) => { const el = document.createElement(tag); if (value != null) el.textContent = value; if (className) el.className = className; return el; };
-const state = { user: null, page: 'index.html', section: null, fields: [], values: {}, posts: [], post: null, postKind: 'article', active: 'index.html', previews: {} };
+const state = { user: null, page: 'index.html', section: null, fields: [], values: {}, posts: [], post: null, postKind: 'article', active: 'index.html', uploads: [], postLang: 'en' };
 const pages = [
   { file: 'index.html', title: 'Главная' },
   { file: 'stories.html', title: 'Истории на сайте' },
@@ -17,8 +17,13 @@ const errorMessages = {
   admin_not_configured: 'Админка ещё не подключена к Cloudflare. Проверьте Worker и его секреты.',
   invalid_code: 'Ключ не совпадает.', invalid_registration: 'Неверный ключ или код добавления.',
   too_many_attempts: 'Слишком много попыток. Попробуйте позже.', unauthorized: 'Войдите снова.',
-  code_already_used: 'Этот ключ уже используется.', invalid_content: 'Заполните заголовок и текст хотя бы на одном языке.',
-  invalid_images: 'Можно добавить до пяти загруженных изображений.', server_error: 'Ошибка сервера. Повторите попытку.',
+  code_already_used: 'Этот ключ уже используется.', invalid_content: 'Проверьте поля публикации.',
+  invalid_images: 'Проверьте фотографии: не более пяти, без повторов.', invalid_image: 'Не удалось прочитать фото. Выберите другой файл.',
+  file_too_large: 'Размер каждого фото — не более 5 МБ.', invalid_image_type: 'Выберите фото в формате PNG, JPEG или WebP.',
+  too_large: 'Материал слишком большой. Сократите текст или количество источников.',
+  git_conflict: 'В GitHub появились изменения. Скопируйте текст и заново откройте материал перед сохранением.',
+  catalog_unavailable: 'Список публикаций недоступен. Материал не сохранён.',
+  github_unavailable: 'Не удалось связаться с GitHub. Повторите попытку.', server_error: 'Ошибка сервера. Повторите попытку.',
 };
 
 async function api(path, options = {}) {
@@ -26,7 +31,7 @@ async function api(path, options = {}) {
   const response = await fetch(`/api/admin/${path}`, { credentials: 'same-origin', ...options, headers: { ...headers, ...options.headers } });
   let data = {};
   try { data = await response.json(); } catch {}
-  if (!response.ok) throw new Error(errorMessages[data.error] || data.error || `HTTP ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error(errorMessages[data.error] || data.error || `HTTP ${response.status}`), { details: data });
   return data;
 }
 function status(message, error = false, target = '#workspace-status') {
@@ -77,6 +82,7 @@ function renderNav() {
   if (state.user?.role === 'super') nav.append(navButton('Администраторы', 'accounts', selectAccounts));
 }
 function head(title, kicker, link) {
+  clearPostPreviews();
   $('#workspace-title').textContent = title; $('#workspace-kicker').textContent = kicker;
   const open = $('#open-page'); open.hidden = !link; if (link) open.href = link;
   $('#editor-content').replaceChildren(); status('');
@@ -132,6 +138,9 @@ async function upload(file) {
   const form = new FormData(); form.append('image', file);
   return api('upload', { method: 'POST', body: form });
 }
+function previewUrl(url) {
+  return url?.startsWith('/assets/uploads/') ? `/api/admin/preview?file=${encodeURIComponent('figma-preview' + url)}` : url;
+}
 function renderGeneral() {
   const container = $('#editor-content'); container.replaceChildren();
   const fields = state.fields.filter(field => field.section === state.section);
@@ -144,15 +153,15 @@ function renderGeneral() {
     const values = state.values[field.key] || { ru: '', en: '' };
     const input = field.kind === 'image' ? create('img') : field.kind === 'url' ? document.createElement('input') : document.createElement('textarea');
     if (field.kind === 'url') input.type = 'url';
-    if (field.kind === 'image') { input.src = state.previews[values.ru] || values.ru || field.value; input.alt = field.label; }
+    if (field.kind === 'image') { input.src = previewUrl(values.ru || field.value); input.alt = field.label; }
     else { input.value = values.ru; input.addEventListener('input', () => { values[lang] = input.value; }); }
-    card.append(languageToggle(() => lang, next => { lang = next; if (field.kind === 'image') input.src = state.previews[values[lang]] || values[lang] || field.value; else input.value = values[lang] || ''; }));
+    card.append(languageToggle(() => lang, next => { lang = next; if (field.kind === 'image') input.src = previewUrl(values[lang] || field.value); else input.value = values[lang] || ''; }));
     card.append(input);
     if (field.kind === 'image') {
       const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp';
       file.addEventListener('change', async () => {
         if (!file.files[0]) return;
-        try { const result = await upload(file.files[0]); values[lang] = result.url; state.previews[result.url] = result.previewUrl; input.src = result.previewUrl; status('Изображение сохранено в GitHub. Нажмите «Сохранить», чтобы привязать его к разделу.'); }
+        try { const result = await upload(file.files[0]); values[lang] = result.url; input.src = result.previewUrl; status('Изображение сохранено в GitHub. Нажмите «Сохранить», чтобы привязать его к разделу.'); }
         catch (error) { status(error.message, true); }
       }); card.append(file);
     }
@@ -173,97 +182,197 @@ function renderGeneral() {
   if (!fields.length) list.append(create('p', 'В этом разделе нет редактируемых полей.', 'empty'));
 }
 
-const blankPost = kind => ({ kind, status: 'draft', localizations: { ru: { title: '', summary: '', body: '', sources: [] }, en: { title: '', summary: '', body: '', sources: [] } }, images: [] });
+const postPreviews = new Map();
+function clearPostPreviews() {
+  for (const url of postPreviews.values()) URL.revokeObjectURL(url);
+  postPreviews.clear();
+}
+function editPost(post) {
+  state.post = structuredClone(post);
+  const preferred = post.kind === 'article' ? 'en' : 'ru';
+  state.postLang = post.localizations[preferred] ? preferred : Object.keys(post.localizations)[0] || preferred;
+  status(''); renderPosts();
+}
 async function selectPosts(kind) {
+  if (state.postKind !== kind) state.post = null;
   state.postKind = kind; state.active = kind === 'article' ? 'articles' : 'patient-stories'; state.page = '';
   renderNav(); head(kind === 'article' ? 'Статьи блога' : 'Истории пациентов', 'ПУБЛИКАЦИИ', kind === 'article' ? 'blog.html?lang=en' : 'stories.html?lang=ru');
   try {
-    state.posts = (await api(`posts?kind=${kind}`)).posts;
+    const result = await api(`posts?kind=${kind}`);
+    if (state.active !== (kind === 'article' ? 'articles' : 'patient-stories')) return;
+    state.posts = result.posts; state.uploads = result.uploads || [];
     renderPosts();
   } catch (error) { status(error.message, true); }
 }
 function renderPosts() {
+  clearPostPreviews();
   const container = $('#editor-content'); container.replaceChildren();
   const toolbar = create('div', null, 'toolbar');
   const newButton = create('button', state.postKind === 'article' ? 'Новая статья' : 'Новая история', 'primary');
-  newButton.addEventListener('click', () => { state.post = blankPost(state.postKind); renderPosts(); });
+  newButton.addEventListener('click', () => editPost({ kind: state.postKind, status: 'draft', localizations: {}, images: [] }));
   toolbar.append(newButton); container.append(toolbar);
   const list = create('div', null, 'post-list');
   for (const post of state.posts) {
     const title = post.localizations.ru?.title || post.localizations.en?.title || post.slug;
     const button = create('button', `${post.status === 'published' ? '●' : '○'} ${title}`);
     button.classList.toggle('active', state.post?.id === post.id);
-    button.addEventListener('click', () => { state.post = structuredClone(post); renderPosts(); }); list.append(button);
+    button.addEventListener('click', () => editPost(post)); list.append(button);
   }
   container.append(list);
   if (!state.post) { container.append(create('p', 'Выберите материал или создайте новый. После публикации материал появится на сайте, когда Cloudflare завершит сборку. Репозиторий открыт: черновики также видны в GitHub.', 'empty')); return; }
   renderPostForm(container);
 }
-function localizedPostField(form, key, label, long = false) {
-  const box = create('div', null, 'post-field'); box.append(create('label', label));
-  let lang = 'ru';
-  const editor = key === 'title' ? document.createElement('input') : document.createElement('textarea');
-  editor.className = key === 'body' ? 'body-editor' : key === 'sources' ? 'sources-editor' : '';
-  const locale = language => state.post.localizations[language] ||= { title: '', summary: '', body: '', sources: [] };
-  const valueFor = language => key === 'sources' ? locale(language).sources.map(source => `${source.label} | ${source.url}`).join('\n') : locale(language)[key] || '';
-  editor.value = valueFor(lang);
-  editor.addEventListener('input', () => { if (key === 'sources') locale(lang).sources = editor.value.split('\n').map(line => line.trim()).filter(Boolean).map(line => { const [label, ...url] = line.split('|'); return { label: label.trim(), url: url.join('|').trim() }; }); else locale(lang)[key] = editor.value; });
-  box.append(languageToggle(() => lang, next => { lang = next; editor.value = valueFor(lang); }));
-  box.append(editor);
-  if (key === 'sources') box.append(create('small', 'Один источник на строку: название | https://адрес', 'hint'));
-  if (key === 'body') box.append(create('small', 'Абзацы разделяйте пустой строкой. Заголовки начинайте с ##, списки — с -.', 'hint'));
-  form.append(box);
+const postLabels = { title: 'Заголовок', summary: 'Краткое описание', body: 'Текст материала', sources: 'Источники' };
+function postError({ lang, field, reason, line }) {
+  const prefix = `${lang ? lang.toUpperCase() + ' · ' : ''}${postLabels[field]}${line ? `, строка ${line}` : ''}`;
+  const messages = {
+    empty: 'Введите заголовок и текст на одном языке.', required: 'заполните это поле или очистите незавершённый перевод.',
+    length: `не более ${{ title: 250, summary: 1000, body: 200000 }[field]} символов.`,
+    url: 'укажите полную ссылку https:// или оставьте только название источника.',
+    label: 'укажите название до 1 000 символов.', count: 'можно указать до 30 источников.',
+    invalid: 'проверьте текст на недопустимые символы.',
+  };
+  return reason === 'empty' ? messages.empty : `${prefix}: ${messages[reason] || messages.invalid}`;
 }
-function renderPostForm(container) {
-  const form = create('div', null, 'panel post-form');
-  form.append(create('h2', state.post.id ? 'Редактирование публикации' : 'Новая публикация'));
-  localizedPostField(form, 'title', 'Заголовок');
-  localizedPostField(form, 'summary', 'Краткое описание');
-  localizedPostField(form, 'body', 'Текст материала', true);
-  localizedPostField(form, 'sources', 'Источники');
-  const images = create('div', null, 'post-field'); images.append(create('label', 'Фотографии — до 5'));
+
+function renderPostImages(form, post, feedback) {
+  const images = create('div', null, 'post-field');
   const preview = create('div', null, 'image-list');
+  const uploadInput = document.createElement('input');
+  uploadInput.type = 'file'; uploadInput.accept = 'image/png,image/jpeg,image/webp'; uploadInput.multiple = true;
+  uploadInput.id = 'post-images';
+  const label = create('label', 'Фотографии — до 5'); label.htmlFor = uploadInput.id;
+  images.append(label, preview, uploadInput, create('small', 'PNG, JPEG или WebP, до 5 МБ каждое. Первое фото станет обложкой. Фотографии сохранятся вместе с материалом.', 'hint'));
+  const library = create('details');
+  const options = create('div', null, 'image-list');
+  library.append(create('summary', 'Выбрать из загруженных фото'), options);
+  if (state.uploads.length) images.append(library);
   const refreshImages = () => {
     preview.replaceChildren();
-    for (const url of state.post.images) {
+    for (const [index, image] of post.images.entries()) {
       const item = create('div', null, 'image-item'), img = document.createElement('img');
-      img.src = state.previews[url] || url; img.alt = 'Фото публикации'; item.append(img);
-      const remove = create('button', 'Удалить фото', 'secondary'); remove.addEventListener('click', () => { state.post.images = state.post.images.filter(value => value !== url); refreshImages(); }); item.append(remove); preview.append(item);
+      if (image instanceof File && !postPreviews.has(image)) postPreviews.set(image, URL.createObjectURL(image));
+      img.src = postPreviews.get(image) || previewUrl(image); img.alt = index ? `Фото ${index + 1}` : 'Обложка'; item.append(img);
+      const remove = create('button', 'Удалить фото', 'secondary');
+      remove.addEventListener('click', () => {
+        if (postPreviews.has(image)) { URL.revokeObjectURL(postPreviews.get(image)); postPreviews.delete(image); }
+        post.images.splice(index, 1); refreshImages(); feedback('');
+      });
+      item.append(remove); preview.append(item);
     }
+    uploadInput.disabled = post.images.length >= 5;
+    for (const button of options.children) button.disabled = uploadInput.disabled || post.images.includes(button.value);
   };
-  refreshImages(); images.append(preview);
-  const uploadInput = document.createElement('input'); uploadInput.type = 'file'; uploadInput.accept = 'image/png,image/jpeg,image/webp'; uploadInput.multiple = true;
-  uploadInput.addEventListener('change', async () => {
-    if (state.post.images.length + uploadInput.files.length > 5) { status('Можно добавить не более пяти изображений.', true); uploadInput.value = ''; return; }
-    for (const file of uploadInput.files) {
-      try { const result = await upload(file); state.previews[result.url] = result.previewUrl; state.post.images.push(result.url); refreshImages(); status('Изображение сохранено в GitHub. Сохраните публикацию.'); }
-      catch (error) { status(error.message, true); break; }
+  library.addEventListener('toggle', () => {
+    if (!library.open || options.childElementCount) return;
+    for (const url of state.uploads) {
+      const item = create('div', null, 'image-item');
+      const image = create('img'); image.loading = 'lazy'; image.alt = 'Загруженное фото'; image.src = previewUrl(url);
+      const button = create('button', null, 'secondary'); button.value = url;
+      button.addEventListener('click', () => { post.images.push(url); refreshImages(); library.open = false; feedback(''); });
+      item.append(image, create('span', 'Добавить')); button.append(item); options.append(button);
     }
-    uploadInput.value = '';
-  }); images.append(uploadInput); form.append(images);
+    refreshImages();
+  });
+  uploadInput.addEventListener('change', () => {
+    const files = Array.from(uploadInput.files); uploadInput.value = '';
+    if (post.images.length + files.length > 5) return feedback(errorMessages.invalid_images, true);
+    if (files.some(file => file.size > 5_000_000)) return feedback(errorMessages.file_too_large, true);
+    if (files.some(file => !file.size || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))) return feedback(errorMessages.invalid_image_type, true);
+    post.images.push(...files); refreshImages(); feedback('');
+  });
+  refreshImages(); form.append(images);
+}
+
+function renderPostForm(container) {
+  const post = state.post;
+  const form = create('div', null, 'panel post-form');
+  form.append(create('h2', post.id ? 'Редактирование публикации' : 'Новая публикация'));
+  form.append(create('small', 'Язык переключается для всех полей. Достаточно заголовка и текста на одном языке.'));
+  const note = create('p', '', 'status'); note.setAttribute('role', 'status');
+  const feedback = (message, error = false) => {
+    note.textContent = message; note.className = `status ${error ? 'error' : 'success'}`;
+    if (error) note.scrollIntoView({ block: 'nearest' });
+  };
+  const fields = {};
+  const locale = () => post.localizations[state.postLang] ||= { title: '', summary: '', body: '', sources: [] };
+  const switchLang = next => {
+    state.postLang = next;
+    for (const [key, editor] of Object.entries(fields)) {
+      const value = locale()[key];
+      editor.value = Array.isArray(value) ? value.map(source => source.url ? `${source.label} | ${source.url}` : source.label).join('\n') : value || '';
+      editor.lang = next; editor.removeAttribute('aria-invalid');
+      for (const button of editor.parentNode.querySelectorAll('.language-switch button')) {
+        button.classList.toggle('active', button.textContent === next.toUpperCase());
+      }
+    }
+    feedback('');
+  };
+  for (const [key, name] of Object.entries(postLabels)) {
+    const box = create('div', null, 'post-field');
+    const editor = create(key === 'title' ? 'input' : 'textarea'); fields[key] = editor;
+    editor.id = `post-${key}`;
+    const label = create('label', name); label.htmlFor = editor.id;
+    if (key === 'body' || key === 'sources') editor.className = `${key}-editor`;
+    editor.addEventListener('input', () => {
+      locale()[key] = editor.value;
+      editor.removeAttribute('aria-invalid'); feedback('');
+    });
+    box.append(label, languageToggle(() => state.postLang, switchLang), editor);
+    if (key === 'sources') box.append(create('small', 'По одному источнику на строку: ссылка https://…, название | https://… или текст без ссылки. До 30 источников.', 'hint'));
+    if (key === 'body') box.append(create('small', 'Абзацы разделяйте пустой строкой. Заголовки начинайте с ##, списки — с -.', 'hint'));
+    form.append(box);
+  }
+  switchLang(state.postLang);
+  renderPostImages(form, post, feedback);
   const actions = create('div', null, 'toolbar');
-  for (const [label, mode] of [['Сохранить черновик', 'draft'], ['Опубликовать', 'published']]) {
+  const draftLabel = post.status === 'published' ? 'Снять с публикации' : 'Сохранить черновик';
+  for (const [label, mode] of [[draftLabel, 'draft'], ['Опубликовать', 'published']]) {
     const button = create('button', label, mode === 'published' ? 'primary' : 'secondary');
     button.addEventListener('click', async () => {
+      if (form.inert) return;
+      const data = { id: post.id, updated_at: post.updated_at, kind: post.kind, status: mode, localizations: post.localizations, images: post.images.map(image => image instanceof File ? null : image) };
+      const files = post.images.filter(image => image instanceof File);
+      let body = JSON.stringify(data);
+      if (files.length) {
+        const payload = new FormData(); payload.append('post', body);
+        for (const file of files) payload.append('image', file);
+        body = payload;
+      }
+      form.inert = true; status(''); feedback('Сохраняю материал и фотографии…');
       try {
-        const localizations = Object.fromEntries(Object.entries(state.post.localizations).filter(([, locale]) => locale.title.trim() && locale.body.trim()));
-        const result = await api('posts', { method: 'PUT', body: JSON.stringify({ id: state.post.id, kind: state.postKind, status: mode, localizations, images: state.post.images }) });
-        status(mode === 'published' ? 'Опубликовано в GitHub. Материал появится после сборки Cloudflare.' : 'Черновик сохранён в GitHub.');
-        state.posts = (await api(`posts?kind=${state.postKind}`)).posts;
-        state.post = structuredClone(state.posts.find(post => post.id === result.id));
-        renderPosts();
-      } catch (error) { status(error.message, true); }
+        const { post: saved } = await api('posts', { method: 'PUT', body });
+        if (!form.isConnected) return;
+        state.posts = [saved, ...state.posts.filter(item => item.id !== saved.id)];
+        state.uploads = [...new Set([...saved.images, ...state.uploads])];
+        state.post = structuredClone(saved); renderPosts();
+        status(mode === 'published' ? 'Материал сохранён в GitHub. На сайте он появится после завершения сборки Cloudflare.' : 'Черновик сохранён в GitHub. Его нет в списке на сайте.');
+        $('#workspace-status').scrollIntoView({ block: 'nearest' });
+      } catch (error) {
+        if (!form.isConnected) return;
+        form.inert = false;
+        const details = error.details;
+        if (details?.error === 'invalid_content' && fields[details.field]) {
+          switchLang(details.lang || state.postLang);
+          const field = fields[details.field]; field.setAttribute('aria-invalid', 'true');
+          field.after(note); feedback(postError(details), true); field.focus();
+        } else { actions.before(note); feedback(error.message, true); }
+      }
     }); actions.append(button);
   }
-  if (state.post.id) {
+  if (post.id) {
     const remove = create('button', 'Удалить публикацию', 'danger');
     remove.addEventListener('click', async () => {
       if (!confirm('Удалить эту публикацию?')) return;
-      try { await api(`posts/${state.post.id}`, { method: 'DELETE' }); state.post = null; state.posts = (await api(`posts?kind=${state.postKind}`)).posts; renderPosts(); status('Публикация удалена.'); }
-      catch (error) { status(error.message, true); }
+      form.inert = true;
+      try {
+        await api(`posts/${post.id}`, { method: 'DELETE' });
+        if (!form.isConnected) return;
+        state.post = null; state.posts = state.posts.filter(item => item.id !== post.id); renderPosts(); status('Публикация удалена.');
+      } catch (error) { form.inert = false; feedback(error.message, true); }
     }); actions.append(remove);
   }
-  form.append(actions); container.append(form);
+  form.append(note, actions); container.append(form);
 }
 
 async function selectAccounts() {

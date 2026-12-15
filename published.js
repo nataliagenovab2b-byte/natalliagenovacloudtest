@@ -1,4 +1,4 @@
-const publishedLang = new URLSearchParams(location.search).get('lang') === 'ru' ? 'ru' : 'en';
+const publishedLang = cmsLang;
 const publishedFormat = timestamp => new Intl.DateTimeFormat(publishedLang === 'ru' ? 'ru-RU' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(timestamp));
 const publishedText = (tag, value, className) => {
   const element = document.createElement(tag);
@@ -20,12 +20,14 @@ function renderBody(container, body) {
   }
 }
 
-const postsRequest = fetch('/content/posts.json', { cache: 'no-store' }).then(response => response.ok ? response.json() : []).catch(() => []);
 async function getPosts(kind, slug) {
-  const all = await postsRequest;
+  const response = await fetch(`${cmsRoot}/content/posts.json`, { cache: 'no-store' });
+  if (!response.ok) throw new Error('Catalog unavailable');
+  const all = await response.json();
   const posts = all.filter(item => item.kind === kind && item.status === 'published' && (!slug || item.slug === slug)).map(item => {
     const locale = item.localizations[publishedLang] || item.localizations.en || item.localizations.ru;
-    return locale ? { ...item, ...locale, publishedAt: item.published_at } : null;
+    const images = item.images.map(path => cmsRoot + path);
+    return locale ? { ...item, ...locale, images, publishedAt: item.published_at } : null;
   }).filter(Boolean);
   return slug ? { post: posts[0] || null } : { posts };
 }
@@ -34,7 +36,7 @@ async function listArticles() {
   const list = document.querySelector('.blog-list');
   if (!list) return;
   const result = await getPosts('article');
-  for (const post of result?.posts || []) {
+  for (const post of result.posts.reverse()) {
     if (document.querySelector(`.blog-list a[href*="${CSS.escape(post.slug)}"]`)) continue;
     const card = document.createElement('article');
     card.className = 'blog-card';
@@ -89,23 +91,32 @@ async function detail() {
   article.append(publishedText('p', post.summary, 'blog-deck'));
   const byline = publishedText('p', `By Natallia Genova, MHBA · ${publishedFormat(post.publishedAt)} · ${Math.max(1, Math.ceil(post.body.trim().split(/\s+/).length / 200))} min read`, 'blog-byline');
   article.append(byline);
-  const prose = document.createElement('div'); prose.className = 'blog-prose'; renderBody(prose, post.body); article.append(prose);
   if (post.images.length) {
     const gallery = document.createElement('div'); gallery.className = 'published-gallery';
     for (const [index, src] of post.images.entries()) { const image = document.createElement('img'); image.src = src; image.alt = `${post.title}, image ${index + 1}`; image.loading = 'lazy'; gallery.append(image); }
     article.append(gallery);
   }
+  const prose = document.createElement('div'); prose.className = 'blog-prose'; renderBody(prose, post.body); article.append(prose);
   if (post.sources.length) {
     const section = document.createElement('section'); section.className = 'blog-sources';
     section.append(publishedText('h2', publishedLang === 'ru' ? 'Источники' : 'Sources'));
     const list = document.createElement('ol');
-    for (const source of post.sources) { const item = document.createElement('li'), link = document.createElement('a'); link.href = source.url; link.textContent = source.label; link.target = '_blank'; link.rel = 'noopener noreferrer'; item.append(link); list.append(item); }
+    for (const source of post.sources) {
+      const item = document.createElement('li');
+      if (/^https:\/\//i.test(source.url)) {
+        const link = publishedText('a', source.label);
+        link.href = source.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; item.append(link);
+      } else item.textContent = source.label;
+      list.append(item);
+    }
     section.append(list); article.append(section);
   }
   target.replaceChildren(article);
 }
 
-if (document.getElementById('published-main')) detail().catch(() => {});
+if (document.getElementById('published-main')) detail().catch(() => {
+  document.getElementById('published-main').textContent = publishedLang === 'ru' ? 'Не удалось загрузить материал. Обновите страницу.' : 'Could not load this article. Please refresh the page.';
+});
 else {
   if (document.querySelector('.blog-list')) listArticles().catch(() => {});
   if (document.querySelector('.stories-page .future-articles, .story-grid')) listStories().catch(() => {});

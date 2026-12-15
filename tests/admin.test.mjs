@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../admin-worker/src/index.js';
 import { hashKey } from '../admin-worker/src/auth.js';
+import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
 const origin = 'https://natalliagenova.com';
 const superCode = 'test-super-admin-key-123456';
@@ -10,13 +13,44 @@ async function fakeGitHub() {
   const files = new Map([
     ['admin/accounts.json', Buffer.from(JSON.stringify({ admins: [], super: await hashKey(superCode), invite: await hashKey(inviteCode) }))],
     ['figma-preview/content/overrides.json', Buffer.from('{}\n')],
+    ['figma-preview/content/posts.json', Buffer.from('[]\n')],
   ]);
+  const blobs = new Map(), commits = [];
+  let pending;
   const sha = bytes => `sha-${bytes.length}-${bytes[0] || 0}`;
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options = {}) => {
     const target = new URL(url);
     assert.equal(target.hostname, 'api.github.com');
     assert.equal(options.headers.Authorization, 'Bearer test-github-token');
+    const body = options.body && JSON.parse(options.body);
+    const head = `head-${commits.length}`;
+    if (target.pathname.endsWith('/commits/main')) return Response.json({ sha: head, commit: { tree: { sha: `tree-${head}` } } });
+    if (target.pathname.endsWith('/git/blobs')) {
+      const id = `blob-${blobs.size}`;
+      blobs.set(id, Buffer.from(body.content, body.encoding));
+      return Response.json({ sha: id });
+    }
+    if (target.pathname.endsWith('/git/trees')) {
+      assert.equal(body.base_tree, `tree-${head}`);
+      pending = body.tree;
+      return Response.json({ sha: 'new-tree' });
+    }
+    if (target.pathname.endsWith('/git/commits')) {
+      assert.deepEqual(body.parents, [head]);
+      assert.equal(body.tree, 'new-tree');
+      return Response.json({ sha: 'new-commit' });
+    }
+    if (target.pathname.endsWith('/git/refs/heads/main')) {
+      assert.equal(options.method, 'PATCH');
+      assert.deepEqual(body, { sha: 'new-commit', force: false });
+      for (const entry of pending) {
+        if (entry.sha === null) files.delete(entry.path);
+        else files.set(entry.path, entry.sha ? blobs.get(entry.sha) : Buffer.from(entry.content));
+      }
+      commits.push(pending); pending = null;
+      return Response.json({});
+    }
     if (target.pathname.endsWith('/git/trees/main')) {
       return Response.json({ truncated: false, tree: [...files.keys()].map(path => ({ path, type: 'blob' })) });
     }
@@ -28,7 +62,6 @@ async function fakeGitHub() {
       if (options.headers.Accept.includes('raw')) return new Response(current);
       return Response.json({ type: 'file', sha: sha(current), encoding: 'base64', content: current.toString('base64') });
     }
-    const body = JSON.parse(options.body);
     if (options.method === 'PUT') {
       if ((current && body.sha !== sha(current)) || (!current && body.sha)) return Response.json({ message: 'Conflict' }, { status: 409 });
       files.set(path, Buffer.from(body.content, 'base64'));
@@ -41,7 +74,7 @@ async function fakeGitHub() {
     }
     return Response.json({ message: 'Not Found' }, { status: 404 });
   };
-  return { files, restore: () => { globalThis.fetch = originalFetch; } };
+  return { files, commits, restore: () => { globalThis.fetch = originalFetch; } };
 }
 function environment() {
   return { GITHUB_TOKEN: 'test-github-token' };
@@ -108,4 +141,150 @@ test('GitHub-backed admin login, role checks, edits, image uploads, articles and
     assert.equal((await call(env, `/api/admin/accounts/${firstId}`, 'DELETE', undefined, superCookie)).status, 200);
     assert.equal((await call(env, '/api/admin/me', 'GET', undefined, adminCookie)).status, 401);
   } finally { github.restore(); }
+});
+
+test('publication validates the right field and commits images, article and public catalog together', async () => {
+  const github = await fakeGitHub();
+  try {
+    const env = environment();
+    const login = await call(env, '/api/admin/login', 'POST', { code: superCode });
+    const cookie = login.headers.get('Set-Cookie').split(';')[0];
+    const save = body => call(env, '/api/admin/posts', 'PUT', body, cookie);
+    const catalog = () => JSON.parse(github.files.get('figma-preview/content/posts.json'));
+    const english = { title: 'Test title', body: 'Test\u000bbody', sources: 'https://example.org/data\nStudy | https://example.org/paper\n[Journal](https://example.org/journal)\nBook, 2026' };
+    const article = { kind: 'article', status: 'published', images: [], localizations: { ru: { title: '  ' }, en: english } };
+    for (const [input, field, reason] of [
+      [{ title: ' ' }, 'title', 'required'], [{ body: ' ' }, 'body', 'required'],
+      [{ summary: 'a'.repeat(1001) }, 'summary', 'length'], [{ title: 'a'.repeat(251) }, 'title', 'length'],
+      [{ sources: 'https://ok.org\nBad | javascript:alert(1)' }, 'sources', 'url'],
+      [{ sources: Array(31).fill('https://example.org').join('\n') }, 'sources', 'count'],
+    ]) {
+      const response = await save({ ...article, localizations: { en: { ...english, ...input } } });
+      assert.equal(response.status, 400);
+      const error = await response.json();
+      assert.deepEqual([error.lang, error.field, error.reason], ['en', field, reason]);
+      if (reason === 'url') assert.equal(error.line, 2);
+    }
+    const mixed = await save({ ...article, localizations: { en: english, ru: { title: 'Перевод' } } });
+    assert.deepEqual(await mixed.json(), { error: 'invalid_content', lang: 'ru', field: 'body', reason: 'required' });
+    const upload = count => {
+      const form = new FormData();
+      form.append('post', JSON.stringify({ ...article, images: Array(count).fill(null) }));
+      for (let index = 0; index < count; index++) {
+        form.append('image', new File([new Uint8Array([255, 216, 255, index, ...Array(16).fill(0)])], 'photo.jpg', { type: 'image/jpeg' }));
+      }
+      return form;
+    };
+    assert.equal((await save(upload(6))).status, 400);
+    assert.equal(github.commits.length, 0);
+    const saved = await save(upload(5));
+    assert.equal(saved.status, 200);
+    const { post } = await saved.json();
+    assert.equal(github.commits.length, 1);
+    assert.equal(github.commits[0].length, 7);
+    assert.deepEqual(catalog(), [post]);
+    assert.equal(post.localizations.ru, undefined);
+    assert.equal(post.localizations.en.body, 'Test\nbody');
+    assert.deepEqual(post.localizations.en.sources.map(source => source.label), ['example.org', 'Study', 'Journal', 'Book, 2026']);
+    for (const [index, url] of post.images.entries()) assert.equal(github.files.get('figma-preview' + url)[3], index);
+    const listing = await call(env, '/api/admin/posts?kind=article', 'GET', undefined, cookie);
+    assert.deepEqual((await listing.json()).uploads, post.images);
+    const story = await save({ ...article, kind: 'story', images: [post.images[1]], localizations: { ru: { title: 'История', body: 'Рассказ' } } });
+    assert.equal(story.status, 200);
+    assert.equal(catalog().length, 2);
+    assert.equal((await save({ ...post, status: 'draft' })).status, 200);
+    assert.deepEqual(catalog().map(item => item.kind), ['story']);
+    assert.equal((await save({ ...post, updated_at: 1 })).status, 409);
+    const storyId = (await story.json()).id;
+    assert.equal((await call(env, `/api/admin/posts/${storyId}`, 'DELETE', undefined, cookie)).status, 200);
+    assert.deepEqual(catalog(), []);
+    assert.equal(github.files.has(`admin/posts/${storyId}.json`), false);
+  } finally { github.restore(); }
+});
+
+if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery in each deployment layout', async () => {
+  const require = createRequire(resolve(process.env.QA_MODULES, '__qa__.cjs'));
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.QA_BROWSER });
+  const github = await fakeGitHub();
+  try {
+    const env = environment();
+    const login = await call(env, '/api/admin/login', 'POST', { code: superCode });
+    const cookie = login.headers.get('Set-Cookie').split(';')[0];
+    const photo = await readFile('figma-preview/assets/favicon-nb.png');
+    const previous = `figma-preview/assets/uploads/${crypto.randomUUID()}.png`;
+    github.files.set(previous, photo);
+    github.files.set('figma-preview/content/overrides.json', Buffer.from(JSON.stringify({
+      index: { ru: { 'text:home:h1:0': 'Проверка заголовка', 'image:home:image:0': previous.slice('figma-preview'.length) } },
+    })));
+    const page = await browser.newPage({ serviceWorkers: 'block' });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    let dist = false;
+    await page.route('**/*', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin !== origin) return route.abort();
+      if (url.pathname.startsWith('/api/admin/')) {
+        const headers = { ...request.headers(), cookie, origin };
+        const result = await worker.fetch(new Request(url, { headers, method: request.method(), body: request.postDataBuffer() }), env);
+        return route.fulfill({ status: result.status, headers: Object.fromEntries(result.headers), body: Buffer.from(await result.arrayBuffer()) });
+      }
+      const path = url.pathname.slice(1);
+      const content = github.files.get(dist ? `figma-preview/${path}` : path);
+      if (content) return route.fulfill({ body: content, contentType: path.endsWith('.png') ? 'image/png' : 'application/json' });
+      try { await route.fulfill({ path: resolve(dist ? 'dist' : '.', path) }); }
+      catch { errors.push(path); await route.fulfill({ status: 404 }); }
+    });
+    await page.goto(`${origin}/admin.html`);
+    const press = name => page.getByRole('button', { name, exact: true }).click();
+    await press('Статьи блога'); await press('Новая статья');
+    await page.getByLabel('Заголовок', { exact: true }).fill('Browser example');
+    await page.getByLabel('Текст материала').fill('Article body');
+    await page.getByLabel('Источники').fill('https://example.org\nStudy | bad');
+    await page.getByText('Выбрать из загруженных фото').click();
+    await page.locator('.post-form details button').click();
+    await page.locator('#post-images').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
+    assert.equal(github.commits.length, 0);
+    await press('Опубликовать');
+    await page.getByText(/EN · Источники, строка 2/).waitFor();
+    assert.equal(github.commits.length, 0);
+    assert.equal(await page.locator('#post-body').inputValue(), 'Article body');
+    await page.locator('#post-sources').fill('https://example.org\nStudy | https://example.org/study');
+    await page.locator('.post-form').getByRole('button', { name: 'RU' }).first().click();
+    await page.locator('#post-title').fill('Статья');
+    await page.locator('#post-body').fill('Текст статьи');
+    await press('Сохранить черновик');
+    await page.getByText(/Черновик сохранён в GitHub/).waitFor();
+    assert.deepEqual(JSON.parse(github.files.get('figma-preview/content/posts.json')), []);
+    await press('Опубликовать');
+    await page.getByText(/Материал сохранён в GitHub/).waitFor();
+    assert.equal(github.commits.length, 2);
+    for (const layout of ['root', 'figma-preview', 'dist']) {
+      dist = layout === 'dist';
+      const base = layout === 'figma-preview' ? '/figma-preview/' : '/';
+      const expectedImage = '/' + (dist ? previous.slice('figma-preview/'.length) : previous);
+      await page.goto(`${origin}${base}index.html?lang=ru`);
+      await page.getByRole('heading', { name: 'Проверка заголовка' }).waitFor();
+      const hero = page.locator('#home img');
+      assert.equal(await hero.getAttribute('src'), expectedImage);
+      await hero.evaluate(image => image.decode());
+      await page.goto(`${origin}${base}blog.html?lang=en`);
+      await page.getByRole('link', { name: 'Browser example' }).waitFor();
+      const cover = page.locator('.blog-card > img').first();
+      await cover.scrollIntoViewIfNeeded();
+      await cover.evaluate(image => image.decode());
+      assert.equal(await cover.getAttribute('src'), expectedImage);
+      await page.getByRole('link', { name: 'Browser example' }).click();
+      await page.getByText('Article body', { exact: true }).waitFor();
+      const photos = page.locator('.published-gallery img');
+      assert.equal(await photos.count(), 2);
+      for (const image of await photos.all()) { await image.scrollIntoViewIfNeeded(); await image.evaluate(item => item.decode()); }
+      assert.equal(await page.locator('.blog-sources a').count(), 2);
+      await page.goto(page.url().replace('lang=en', 'lang=ru'));
+      await page.getByText('Текст статьи', { exact: true }).waitFor();
+    }
+    assert.deepEqual(errors, []);
+  } finally { github.restore(); await browser.close(); }
 });
