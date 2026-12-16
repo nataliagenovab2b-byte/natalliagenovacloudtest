@@ -9,14 +9,23 @@ const publishedText = (tag, value, className) => {
 const publishedUrl = post => `${post.kind === 'article' ? 'article' : 'story'}.html?slug=${encodeURIComponent(post.slug)}&lang=${publishedLang}`;
 
 function renderBody(container, body) {
-  for (const block of body.split(/\n\s*\n/).map(item => item.trim()).filter(Boolean)) {
-    if (block.startsWith('## ')) container.append(publishedText('h2', block.slice(3)));
-    else if (block.startsWith('### ')) container.append(publishedText('h3', block.slice(4)));
-    else if (block.startsWith('- ')) {
-      const list = document.createElement('ul');
-      for (const line of block.split('\n')) list.append(publishedText('li', line.replace(/^-\s*/, '')));
-      container.append(list);
-    } else container.append(publishedText('p', block));
+  let block = null;
+  for (const rawLine of body.split(/\r\n?|\n/)) {
+    const line = rawLine.trim();
+    if (!line) { block = null; continue; }
+    const heading = /^(#{2,3})(?!#)\s*(.+)$/.exec(line);
+    if (heading) {
+      container.append(publishedText('h' + heading[1].length, heading[2]));
+      block = null;
+      continue;
+    }
+    const tag = line.startsWith('- ') ? 'ul' : 'p';
+    if (block?.localName !== tag) {
+      block = document.createElement(tag);
+      container.append(block);
+    }
+    if (tag === 'ul') block.append(publishedText('li', line.slice(2)));
+    else block.append(block.hasChildNodes() ? '\n' + line : line);
   }
 }
 

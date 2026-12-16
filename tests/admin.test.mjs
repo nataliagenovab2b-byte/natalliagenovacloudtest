@@ -241,7 +241,8 @@ if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery 
     const press = name => page.getByRole('button', { name, exact: true }).click();
     await press('Статьи блога'); await press('Новая статья');
     await page.getByLabel('Заголовок', { exact: true }).fill('Browser example');
-    await page.getByLabel('Текст материала').fill('Article body');
+    const articleBody = '##1. First heading\nArticle body\n###Details\n- Item\n## Second heading\nText with ## inside';
+    await page.getByLabel('Текст материала').fill(articleBody);
     await page.getByLabel('Источники').fill('https://example.org\nStudy | bad');
     await page.getByText('Выбрать из загруженных фото').click();
     await page.locator('.post-form details button').click();
@@ -250,7 +251,7 @@ if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery 
     await press('Опубликовать');
     await page.getByText(/EN · Источники, строка 2/).waitFor();
     assert.equal(github.commits.length, 0);
-    assert.equal(await page.locator('#post-body').inputValue(), 'Article body');
+    assert.equal(await page.locator('#post-body').inputValue(), articleBody);
     await page.locator('#post-sources').fill('https://example.org\nStudy | https://example.org/study');
     await page.locator('.post-form').getByRole('button', { name: 'RU' }).first().click();
     await page.locator('#post-title').fill('Статья');
@@ -278,6 +279,10 @@ if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery 
       assert.equal(await cover.getAttribute('src'), expectedImage);
       await page.getByRole('link', { name: 'Browser example' }).click();
       await page.getByText('Article body', { exact: true }).waitFor();
+      assert.deepEqual(await page.locator('.blog-prose h2').allTextContents(), ['1. First heading', 'Second heading']);
+      assert.deepEqual(await page.locator('.blog-prose h3').allTextContents(), ['Details']);
+      assert.deepEqual(await page.locator('.blog-prose li').allTextContents(), ['Item']);
+      assert.deepEqual(await page.locator('.blog-prose p').allTextContents(), ['Article body', 'Text with ## inside']);
       const photos = page.locator('.published-gallery img');
       assert.equal(await photos.count(), 2);
       for (const image of await photos.all()) { await image.scrollIntoViewIfNeeded(); await image.evaluate(item => item.decode()); }

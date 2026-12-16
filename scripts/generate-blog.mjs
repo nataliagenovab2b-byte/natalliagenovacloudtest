@@ -16,7 +16,7 @@ function markdown(value) {
   const flushList = () => { if (list.length) html += `<ul>${list.map(item => `<li>${inline(item)}</li>`).join('')}</ul>\n`; list = []; };
   for (const line of lines) {
     if (!line.trim()) { flushParagraph(); flushList(); continue; }
-    const heading = /^(##|###) (.*)$/.exec(line);
+    const heading = /^(#{2,3})(?!#)\s*(.+)$/.exec(line.trim());
     if (heading) { flushParagraph(); flushList(); html += `<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>\n`; continue; }
     if (line.startsWith('- ')) { flushParagraph(); list.push(line.slice(2)); continue; }
     flushList(); paragraph.push(line.trim());
