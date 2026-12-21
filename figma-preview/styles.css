@@ -39,14 +39,20 @@ main p:not(.eyebrow):not(.formats-note):not(.format-price):not(.education):not(.
 .button:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #93ab79;outline-offset:3px}
 .button-dark{background:var(--button);color:white}
 .hero-copy .button{margin-top:auto;margin-bottom:6px}
-.hero-photo{position:relative;align-self:start;margin-top:16px;width:539px;height:419px;overflow:hidden}
+.hero-photo{position:relative;align-self:start;margin-top:16px;width:539px;height:419px}
 .hero-photo::after{
-  content:"";position:absolute;right:3%;bottom:3%;width:37%;aspect-ratio:16/9;
-  background:url("assets/signature.png") center/contain no-repeat;
-  filter:brightness(0) invert(1) drop-shadow(0 1px 2px rgba(26,32,25,.48));
+  content:"";position:absolute;right:-12px;bottom:0;width:59%;aspect-ratio:16/9;
+  transform:translateY(46%);background:url("assets/signature.png") center/contain no-repeat;
   pointer-events:none;
 }
-@media(max-width:600px){.hero-photo::after{width:41%}}
+@media(min-width:1181px){
+  .hero-photo::after{right:clamp(-30%,calc(670px - 50vw),-12px)}
+  html[lang=en] .hero-photo::after{right:clamp(-30%,calc(566px - 50vw),-12px)}
+}
+@media(max-width:900px){
+  body .hero-photo{margin-bottom:min(18%,86px)}
+  .hero-photo::after{width:min(55%,260px);transform:translateY(60%);right:clamp(-90px,calc(380px - 50vw),-12px)}
+}
 .hero-photo img{width:100%;height:100%;object-fit:cover;object-position:center}
 .services h2,.formats h2,.stories h2{margin-bottom:40px}
 .service-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:80px;row-gap:36px}
