@@ -1,4 +1,6 @@
 const publishedLang = cmsLang;
+const isRussianPost = publishedLang === 'ru';
+const readingTime = body => Math.max(1, Math.ceil(body.trim().split(/\s+/).length / 200)) + (isRussianPost ? ' мин на чтение' : ' min read');
 const publishedFormat = timestamp => new Intl.DateTimeFormat(publishedLang === 'ru' ? 'ru-RU' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(timestamp));
 const publishedText = (tag, value, className) => {
   const element = document.createElement(tag);
@@ -34,7 +36,7 @@ async function getPosts(kind, slug) {
   if (!response.ok) throw new Error('Catalog unavailable');
   const all = await response.json();
   const posts = all.filter(item => item.kind === kind && item.status === 'published' && (!slug || item.slug === slug)).map(item => {
-    const locale = item.localizations[publishedLang] || item.localizations.en || item.localizations.ru;
+    const locale = item.localizations[publishedLang] || (kind === 'story' && (item.localizations.en || item.localizations.ru));
     const images = item.images.map(path => cmsRoot + path);
     return locale ? { ...item, ...locale, images, publishedAt: item.published_at } : null;
   }).filter(Boolean);
@@ -49,13 +51,12 @@ async function listArticles() {
     if (document.querySelector(`.blog-list a[href*="${CSS.escape(post.slug)}"]`)) continue;
     const card = document.createElement('article');
     card.className = 'blog-card';
-    const minutes = Math.max(1, Math.ceil(post.body.trim().split(/\s+/).length / 200));
-    card.append(publishedText('p', `${publishedFormat(post.publishedAt)} · ${minutes} min read`, 'eyebrow'));
+    card.append(publishedText('p', `${publishedFormat(post.publishedAt)} · ${readingTime(post.body)}`, 'eyebrow'));
     if (post.images[0]) { const img = document.createElement('img'); img.src = post.images[0]; img.alt = post.title; img.loading = 'lazy'; card.append(img); }
     const heading = document.createElement('h2'), link = document.createElement('a');
     link.href = publishedUrl(post); link.textContent = post.title; heading.append(link); card.append(heading);
     card.append(publishedText('p', post.summary));
-    const read = document.createElement('a'); read.className = 'blog-read'; read.href = link.href; read.textContent = publishedLang === 'ru' ? 'Читать →' : 'Read article →'; card.append(read);
+    const read = document.createElement('a'); read.className = 'blog-read'; read.href = link.href; read.textContent = publishedLang === 'ru' ? 'Читать статью →' : 'Read article →'; card.append(read);
     list.prepend(card);
   }
 }
@@ -89,20 +90,37 @@ async function detail() {
   if (!target) return;
   const kind = document.body.dataset.kind;
   const slug = new URLSearchParams(location.search).get('slug');
-  if (!slug) { target.append(publishedText('p', 'Article not found.')); return; }
-  const result = await getPosts(kind, slug);
-  const post = result?.post;
-  if (!post) { target.append(publishedText('p', publishedLang === 'ru' ? 'Материал не найден.' : 'Article not found.')); return; }
-  document.title = `${post.title} — Natallia Genova`;
+  const otherLang = isRussianPost ? 'en' : 'ru';
+  const languageLink = document.querySelector('.lang-switch');
+  const blogLink = () => {
+    const link = publishedText('a', isRussianPost ? 'Блог' : 'Blog');
+    link.href = 'blog.html?lang=' + publishedLang;
+    return link;
+  };
+  if (languageLink) languageLink.href = (kind === 'article' ? 'blog' : 'stories') + '.html?lang=' + otherLang;
+  const post = slug ? (await getPosts(kind, slug)).post : null;
+  if (!post) {
+    target.append(publishedText('p', isRussianPost ? 'Материал не найден.' : 'Article not found.'));
+    if (kind === 'article') target.append(blogLink());
+    return;
+  }
+  if (languageLink && post.localizations[otherLang]) {
+    languageLink.href = (kind === 'article' ? 'article' : 'story') + '.html?slug=' + encodeURIComponent(post.slug) + '&lang=' + otherLang;
+  }
+  document.title = post.title + (isRussianPost ? ' — Наталья Генова' : ' — Natallia Genova');
+  document.querySelector('meta[name="description"]').content = post.summary;
   const article = document.createElement('article'); article.className = 'blog-article shell';
-  article.append(publishedText('p', kind === 'article' ? 'BLOG' : 'PATIENT STORY', 'eyebrow'));
+  const label = publishedText('p', '', 'eyebrow');
+  label.append(kind === 'article' ? blogLink() : (isRussianPost ? 'История пациента' : 'PATIENT STORY'));
+  article.append(label);
   article.append(publishedText('h1', post.title));
   article.append(publishedText('p', post.summary, 'blog-deck'));
-  const byline = publishedText('p', `By Natallia Genova, MHBA · ${publishedFormat(post.publishedAt)} · ${Math.max(1, Math.ceil(post.body.trim().split(/\s+/).length / 200))} min read`, 'blog-byline');
+  const author = isRussianPost ? 'Наталья Генова' : 'By Natallia Genova';
+  const byline = publishedText('p', `${author}, MHBA · ${publishedFormat(post.publishedAt)} · ${readingTime(post.body)}`, 'blog-byline');
   article.append(byline);
   if (post.images.length) {
     const gallery = document.createElement('div'); gallery.className = 'published-gallery';
-    for (const [index, src] of post.images.entries()) { const image = document.createElement('img'); image.src = src; image.alt = `${post.title}, image ${index + 1}`; image.loading = 'lazy'; gallery.append(image); }
+    for (const [index, src] of post.images.entries()) { const image = document.createElement('img'); image.src = src; image.alt = `${post.title}, ${isRussianPost ? 'фото' : 'image'} ${index + 1}`; image.loading = 'lazy'; gallery.append(image); }
     article.append(gallery);
   }
   const prose = document.createElement('div'); prose.className = 'blog-prose'; renderBody(prose, post.body); article.append(prose);

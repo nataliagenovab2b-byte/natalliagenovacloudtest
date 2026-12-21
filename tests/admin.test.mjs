@@ -202,6 +202,75 @@ test('publication validates the right field and commits images, article and publ
   } finally { github.restore(); }
 });
 
+if (process.env.QA_MODULES) test('page editor loads both languages without embedded pages and recovers from stalled requests', async () => {
+  const require = createRequire(resolve(process.env.QA_MODULES, '__qa__.cjs'));
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.QA_BROWSER });
+  try {
+    const page = await browser.newPage({ serviceWorkers: 'block' });
+    page.setDefaultTimeout(5000);
+    const errors = [], external = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const paragraphs = ['Первый абзац', 'Второй абзац', 'Третий абзац'];
+    const saved = Object.fromEntries(paragraphs.map((value, index) => ['text:approach:p:' + (index + 1), value]));
+    let stalled = false;
+    await page.clock.install();
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) { external.push(url.hostname); return route.abort(); }
+      if (url.pathname === '/api/admin/me') return route.fulfill({ json: { name: 'Editor', role: 'admin' } });
+      if (url.pathname === '/api/admin/content') {
+        const file = url.searchParams.get('page'), lang = url.searchParams.get('lang');
+        if (file === 'stories' && lang === 'en' && stalled) return;
+        return route.fulfill({ json: { items: file === 'index' && lang === 'ru' ? saved : {} } });
+      }
+      return route.fulfill({ path: resolve('dist', url.pathname.slice(1)) });
+    });
+    const press = name => page.getByRole('button', { name, exact: true }).click();
+    await page.goto(origin + '/admin.html');
+    await press('approach');
+    const cards = page.locator('.field-card').filter({ hasText: /text:approach:p:[123]/ });
+    assert.deepEqual(await cards.locator('textarea').evaluateAll(inputs => inputs.map(input => input.value)), paragraphs);
+    await cards.first().getByRole('button', { name: 'EN' }).click();
+    assert.match(await cards.first().locator('textarea').inputValue(), /Independent Guidance/);
+    await cards.first().getByRole('button', { name: 'RU' }).click();
+    assert.equal(await cards.first().locator('textarea').inputValue(), paragraphs[0]);
+    const manifest = JSON.parse(await readFile('dist/blog-manifest.json', 'utf8'));
+    for (const [name, englishTitle] of [['Страница блога', 'Medical guidance, examined closely'], [manifest[0].title, manifest[0].title]]) {
+      await press(name);
+      const heading = page.locator('.field-card').filter({ hasText: 'text:main:h1:0' });
+      const title = heading.locator('textarea');
+      const russianTitle = await title.inputValue();
+      assert.match(russianTitle, /[А-Яа-яЁё]/);
+      await heading.getByRole('button', { name: 'EN' }).click();
+      assert.equal(await title.inputValue(), englishTitle);
+      await heading.getByRole('button', { name: 'RU' }).click();
+      assert.equal(await title.inputValue(), russianTitle);
+    }
+    stalled = true;
+    const openStories = async () => {
+      const pending = page.waitForRequest(request => request.url().includes('content?page=stories&lang=en'));
+      await press('Истории на сайте');
+      await pending;
+    };
+    await openStories();
+    await press('Главная');
+    await press('approach');
+    await page.clock.fastForward(16000);
+    assert.equal(await cards.count(), 3);
+    await openStories();
+    await page.clock.fastForward(16000);
+    await page.getByText('Сервер не ответил за 15 секунд.').waitFor();
+    stalled = false;
+    await press('Повторить загрузку');
+    await press('anna');
+    await page.locator('.field-card textarea').first().waitFor();
+    assert.equal(page.frames().length, 1);
+    assert.deepEqual(external, []);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
 if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery in each deployment layout', async () => {
   const require = createRequire(resolve(process.env.QA_MODULES, '__qa__.cjs'));
   const { chromium } = require('playwright');
@@ -239,6 +308,16 @@ if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery 
     });
     await page.goto(`${origin}/admin.html`);
     const press = name => page.getByRole('button', { name, exact: true }).click();
+    await press('approach');
+    const lastParagraph = page.locator('.field-card').filter({ hasText: 'text:approach:p:3' });
+    await lastParagraph.locator('textarea').fill('Третий абзац раздела');
+    await lastParagraph.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await page.getByText(/Сохранено в GitHub/).waitFor();
+    await press('Истории на сайте');
+    await press('anna');
+    await press('Главная');
+    await press('approach');
+    assert.equal(await lastParagraph.locator('textarea').inputValue(), 'Третий абзац раздела');
     await press('Статьи блога'); await press('Новая статья');
     await page.getByLabel('Заголовок', { exact: true }).fill('Browser example');
     const articleBody = '##1. First heading\nArticle body\n###Details\n- Item\n## Second heading\nText with ## inside';
@@ -262,6 +341,23 @@ if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery 
     await press('Опубликовать');
     await page.getByText(/Материал сохранён в GitHub/).waitFor();
     assert.equal(github.commits.length, 2);
+    const catalog = () => JSON.parse(github.files.get('figma-preview/content/posts.json'));
+    const bilingual = catalog()[0];
+    await page.locator('#post-body').fill('## Глава\nТекст статьи');
+    await page.locator('#post-sources').fill('Источник | https://example.org/ru');
+    await press('Опубликовать');
+    await page.getByText(/Материал сохранён в GitHub/).waitFor();
+    assert.deepEqual(catalog()[0].localizations.en, bilingual.localizations.en);
+    for (const [lang, title, body] of [['ru', 'Только на русском', 'Отдельная публикация'], ['en', 'English only', 'Separate post']]) {
+      await press('Новая статья');
+      await page.locator('.post-form').getByRole('button', { name: lang.toUpperCase() }).first().click();
+      assert.equal(await page.locator('#open-page').getAttribute('href'), 'blog.html?lang=' + lang);
+      await page.locator('#post-title').fill(title);
+      await page.locator('#post-body').fill(body);
+      await press('Опубликовать');
+      await page.getByText(/Материал сохранён в GitHub/).waitFor();
+      assert.deepEqual(Object.keys(catalog().find(post => post.localizations[lang]?.title === title).localizations), [lang]);
+    }
     for (const layout of ['root', 'figma-preview', 'dist']) {
       dist = layout === 'dist';
       const base = layout === 'figma-preview' ? '/figma-preview/' : '/';
@@ -273,6 +369,8 @@ if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery 
       await hero.evaluate(image => image.decode());
       await page.goto(`${origin}${base}blog.html?lang=en`);
       await page.getByRole('link', { name: 'Browser example' }).waitFor();
+      assert.equal(await page.getByRole('link', { name: 'English only' }).count(), 1);
+      assert.equal(await page.getByRole('link', { name: 'Только на русском' }).count(), 0);
       const cover = page.locator('.blog-card > img').first();
       await cover.scrollIntoViewIfNeeded();
       await cover.evaluate(image => image.decode());
@@ -287,8 +385,20 @@ if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery 
       assert.equal(await photos.count(), 2);
       for (const image of await photos.all()) { await image.scrollIntoViewIfNeeded(); await image.evaluate(item => item.decode()); }
       assert.equal(await page.locator('.blog-sources a').count(), 2);
-      await page.goto(page.url().replace('lang=en', 'lang=ru'));
+      await page.locator('.lang-switch').click();
       await page.getByText('Текст статьи', { exact: true }).waitFor();
+      assert.equal(await page.locator('.blog-prose h2').textContent(), 'Глава');
+      assert.equal(await page.locator('.blog-sources a').textContent(), 'Источник');
+      await page.locator('.blog-article .eyebrow a').click();
+      const russianPost = page.getByRole('link', { name: 'Только на русском' });
+      await russianPost.waitFor();
+      assert.equal(await page.getByRole('link', { name: 'English only' }).count(), 0);
+      assert.equal(await page.getByRole('link', { name: 'Статья', exact: true }).count(), 1);
+      await russianPost.click();
+      await page.getByText('Отдельная публикация', { exact: true }).waitFor();
+      assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+      assert.match(await page.locator('.blog-byline').textContent(), /мин на чтение/);
+      assert.equal(await page.locator('.lang-switch').getAttribute('href'), 'blog.html?lang=en');
     }
     assert.deepEqual(errors, []);
   } finally { github.restore(); await browser.close(); }

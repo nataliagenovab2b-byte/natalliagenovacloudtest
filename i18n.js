@@ -6,8 +6,11 @@ if (languageSwitch) {
   languageSwitch.lang = language === 'en' ? 'ru' : 'en';
   languageSwitch.setAttribute('aria-label', language === 'en' ? 'Переключить на русский' : 'Switch to English');
 }
-if (language === 'en') {
+if (language === 'en' && !document.currentScript.hasAttribute('data-editor')) applyEnglish(document);
+
+function applyEnglish(document) {
   document.documentElement.lang = 'en';
+  document.querySelectorAll('.site-header a[href="blog.html?lang=ru"]').forEach(link => link.remove());
   const set = (selector, value, html = false) => {
     const element = document.querySelector(selector);
     if (element) element[html ? 'innerHTML' : 'textContent'] = value;

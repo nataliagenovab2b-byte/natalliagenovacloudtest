@@ -37,7 +37,10 @@ async function api(path, options = {}) {
 function status(message, error = false, target = '#workspace-status') {
   const node = $(target); node.textContent = message; node.className = `status ${error ? 'error' : 'success'}`;
 }
-function showLogin() { $('#login-screen').hidden = false; $('#dashboard').hidden = true; $('#logout').hidden = true; }
+function showLogin() {
+  cancelPageLoad();
+  $('#login-screen').hidden = false; $('#dashboard').hidden = true; $('#logout').hidden = true;
+}
 function showDashboard() {
   $('#login-screen').hidden = true; $('#dashboard').hidden = false; $('#logout').hidden = false;
   $('#admin-name').textContent = state.user.name;
@@ -81,47 +84,85 @@ function renderNav() {
   nav.append(navButton('Истории пациентов', 'patient-stories', () => selectPosts('story')));
   if (state.user?.role === 'super') nav.append(navButton('Администраторы', 'accounts', selectAccounts));
 }
+let pageLoad = null;
+function cancelPageLoad() {
+  pageLoad?.abort();
+  pageLoad = null;
+}
 function head(title, kicker, link) {
+  cancelPageLoad();
   clearPostPreviews();
   $('#workspace-title').textContent = title; $('#workspace-kicker').textContent = kicker;
   const open = $('#open-page'); open.hidden = !link; if (link) open.href = link;
   $('#editor-content').replaceChildren(); status('');
 }
 
-async function loadPageFields(file, lang) {
-  return new Promise((resolve, reject) => {
-    const frame = document.createElement('iframe');
-    frame.hidden = true; frame.setAttribute('aria-hidden', 'true');
-    frame.onload = async () => {
-      try {
-        await frame.contentWindow.__cmsReady;
-        const fields = frame.contentWindow.__cmsFields;
-        if (!fields) throw new Error('Поля страницы не загрузились.');
-        resolve(fields.map(field => ({ ...field })));
-      } catch (error) { reject(error); }
-      finally { frame.remove(); }
-    };
-    frame.onerror = () => { frame.remove(); reject(new Error('Не удалось открыть страницу.')); };
-    frame.src = `${file}?lang=${lang}&cms-editor=1`;
-    document.body.append(frame);
-  });
+async function loadPageFields(file, signal) {
+  const page = encodeURIComponent(file.replace(/\.html$/, ''));
+  const readPage = async () => {
+    const response = await fetch(file, { cache: 'no-store', signal });
+    if (!response.ok) throw new Error('Не удалось открыть страницу.');
+    return response.text();
+  };
+  const readValues = async lang => {
+    const data = await api(`content?page=${page}&lang=${lang}`, { signal, cache: 'no-store' });
+    if (!data?.items || typeof data.items !== 'object' || Array.isArray(data.items)) {
+      throw new Error('Не удалось прочитать сохранённые изменения.');
+    }
+    return data.items;
+  };
+  const [html, ru, en] = await Promise.all([readPage(), readValues('ru'), readValues('en')]);
+  const source = document.implementation.createHTMLDocument('');
+  source.documentElement.innerHTML = html;
+  if (!source.querySelector('main') || !source.querySelector('script[src*="cms.js"]')) {
+    throw new Error('Не удалось распознать страницу.');
+  }
+  const russian = source.getElementById('blog-ru') ? source.cloneNode(true) : source;
+  if (russian !== source) applyRussianBlog(russian);
+  const fields = collectCmsFields(russian);
+  if (!fields.length) throw new Error('На странице не найдены поля для редактирования.');
+  if (source.querySelector('script[src*="i18n.js"]')) applyEnglish(source);
+  const english = new Map(collectCmsFields(source).map(field => [field.key, field.value]));
+  const values = Object.fromEntries(fields.map(field => [field.key, {
+    ru: ru[field.key] ?? field.value,
+    en: en[field.key] ?? english.get(field.key) ?? '',
+  }]));
+  return { fields, values };
 }
 async function selectPage(file, section = null) {
   state.page = file; state.section = section; state.active = section ? `${file}:${section}` : file;
+  state.fields = []; state.values = {};
   renderNav(); head(pages.find(page => page.file === file)?.title || 'Статья сайта', 'РЕДАКТИРОВАНИЕ СТРАНИЦЫ', `${file}?lang=ru`);
+  const request = new AbortController();
+  pageLoad = request;
+  const timeout = setTimeout(() => request.abort(), 15000);
   $('#editor-content').append(create('p', 'Загружаю поля…', 'empty'));
   try {
-    const [ru, en] = await Promise.all([loadPageFields(file, 'ru'), loadPageFields(file, 'en')]);
-    if (state.page !== file) return;
-    state.fields = ru.length ? ru : en;
-    state.values = Object.fromEntries(state.fields.map(field => [field.key, {
-      ru: ru.find(item => item.key === field.key)?.value || '',
-      en: en.find(item => item.key === field.key)?.value || '',
-    }]));
+    const { fields, values } = await loadPageFields(file, request.signal);
+    if (pageLoad !== request) return;
+    state.fields = fields; state.values = values;
     state.section = section || state.fields[0]?.section || 'main';
     state.active = `${file}:${state.section}`;
     renderNav(); renderGeneral();
-  } catch (error) { status(error.message, true); $('#editor-content').replaceChildren(create('p', error.message, 'empty')); }
+    return true;
+  } catch (error) {
+    if (pageLoad !== request) return;
+    if (error.details?.error === 'unauthorized') {
+      state.user = null; showLogin();
+      status('Сессия истекла. Войдите снова.', true, '#login-status');
+      return;
+    }
+    const message = request.signal.aborted ? 'Сервер не ответил за 15 секунд.' :
+      error instanceof TypeError ? 'Не удалось загрузить поля. Проверьте соединение.' : error.message;
+    const retry = create('button', 'Повторить загрузку', 'secondary');
+    retry.addEventListener('click', () => selectPage(file, section));
+    status(message, true);
+    $('#editor-content').replaceChildren(retry);
+  } finally {
+    clearTimeout(timeout);
+    request.abort();
+    if (pageLoad === request) pageLoad = null;
+  }
 }
 
 function languageToggle(getLang, setLang) {
@@ -169,13 +210,19 @@ function renderGeneral() {
     const actions = create('div', null, 'field-actions');
     const reset = create('button', 'Сбросить', 'secondary'); reset.type = 'button';
     reset.addEventListener('click', async () => {
-      try { await api('content', { method: 'DELETE', body: JSON.stringify({ page: state.page.replace(/\.html$/, ''), field: field.key, lang }) }); await selectPage(state.page, state.section); status('Сброс сохранён в GitHub. Сайт обновится после сборки Cloudflare.'); }
-      catch (error) { status(error.message, true); }
+      try {
+        await api('content', { method: 'DELETE', body: JSON.stringify({ page: state.page.replace(/\.html$/, ''), field: field.key, lang }) });
+        if (card.isConnected && await selectPage(state.page, state.section)) {
+          status('Сброс сохранён в GitHub. Сайт обновится после сборки Cloudflare.');
+        }
+      } catch (error) { if (card.isConnected) status(error.message, true); }
     });
     const save = create('button', 'Сохранить', 'primary'); save.type = 'button';
     save.addEventListener('click', async () => {
-      try { await api('content', { method: 'PUT', body: JSON.stringify({ page: state.page.replace(/\.html$/, ''), field: field.key, lang, value: values[lang] || '' }) }); status('Сохранено в GitHub. Изменение появится после сборки Cloudflare.'); }
-      catch (error) { status(error.message, true); }
+      try {
+        await api('content', { method: 'PUT', body: JSON.stringify({ page: state.page.replace(/\.html$/, ''), field: field.key, lang, value: values[lang] || '' }) });
+        if (card.isConnected) status('Сохранено в GitHub. Изменение появится после сборки Cloudflare.');
+      } catch (error) { if (card.isConnected) status(error.message, true); }
     });
     actions.append(reset, save); card.append(actions); list.append(card);
   }
@@ -289,6 +336,7 @@ function renderPostForm(container) {
   const form = create('div', null, 'panel post-form');
   form.append(create('h2', post.id ? 'Редактирование публикации' : 'Новая публикация'));
   form.append(create('small', 'Язык переключается для всех полей. Достаточно заголовка и текста на одном языке.'));
+  if (post.kind === 'article') form.append(create('small', 'Статья появится только в тех версиях блога, для которых заполнены заголовок и текст.'));
   const note = create('p', '', 'status'); note.setAttribute('role', 'status');
   const feedback = (message, error = false) => {
     note.textContent = message; note.className = `status ${error ? 'error' : 'success'}`;
@@ -298,6 +346,7 @@ function renderPostForm(container) {
   const locale = () => post.localizations[state.postLang] ||= { title: '', summary: '', body: '', sources: [] };
   const switchLang = next => {
     state.postLang = next;
+    if (post.kind === 'article') $('#open-page').href = 'blog.html?lang=' + next;
     for (const [key, editor] of Object.entries(fields)) {
       const value = locale()[key];
       editor.value = Array.isArray(value) ? value.map(source => source.url ? `${source.label} | ${source.url}` : source.label).join('\n') : value || '';
