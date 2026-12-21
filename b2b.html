@@ -16,22 +16,23 @@
    Для клиник — международное развитие | Наталья Генова
   </title>
   <link href="styles.css" rel="stylesheet"/>
-  <link href="b2b.css" rel="stylesheet"/>
+  <link href="b2b.css?v=clinics-en-1" rel="stylesheet"/>
   <script defer="" src="script.js">
   </script>
-  <script defer="" src="b2b.js">
+  <script src="i18n.js?v=clinics-en-1" defer></script>
+  <script defer="" src="b2b.js?v=clinics-en-1">
   </script>
   <script defer="" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&amp;onload=onTurnstileReady">
   </script>
-  <script src="cms.js" defer></script>
+  <script src="cms.js?v=clinics-editor-1" defer></script>
 </head>
  <body data-page="b2b">
   <header class="site-header" id="top">
    <div class="header-shell">
-    <a aria-label="Наталья Генова — на главную" class="brand" href="index.html">
+    <a aria-label="Наталья Генова — на главную" data-en-label="Natallia Genova — home" class="brand" href="index.html">
      <img alt="Natalia Genova Private Medical Guidance" src="assets/logo.png"/>
     </a>
-    <nav aria-label="Основная навигация" class="main-nav">
+    <nav aria-label="Основная навигация" data-en-label="Main navigation" class="main-nav">
      <a href="index.html#services">
       С чем помогаю
      </a>
@@ -51,7 +52,8 @@
       Для клиник
      </a><a href="blog.html?lang=ru">Блог</a>
     </nav>
-    <button aria-controls="mobile-nav" aria-expanded="false" aria-label="Открыть меню" class="menu-toggle" type="button">
+    <a class="lang-switch" href="?lang=en" lang="en" aria-label="Switch to English">EN</a>
+    <button aria-controls="mobile-nav" aria-expanded="false" aria-label="Открыть меню" data-en-label="Open menu" class="menu-toggle" type="button">
      <span>
      </span>
      <span>
@@ -60,7 +62,7 @@
      </span>
     </button>
    </div>
-   <nav aria-label="Мобильная навигация" class="mobile-nav" hidden="" id="mobile-nav">
+   <nav aria-label="Мобильная навигация" data-en-label="Mobile navigation" class="mobile-nav" hidden="" id="mobile-nav">
     <a href="index.html#services">
      С чем помогаю
     </a>
@@ -88,34 +90,34 @@
    <section class="section b2b-hero" id="b2b-top">
     <div class="shell b2b-hero-grid">
      <div>
-      <p class="eyebrow">
+      <p class="eyebrow" data-en="For clinics / International patient services">
        Для клиник / International patient development
       </p>
       <h1>
-       <span class="b2b-headline-line">
+       <span class="b2b-headline-line" data-en="Your international office.">
         Ваш международный отдел.
        </span>
-       <span class="b2b-headline-line">
+       <span class="b2b-headline-line" data-en="From setup to daily operations.">
         С нуля до системной работы.
        </span>
       </h1>
-      <p class="b2b-lead">
+      <p class="b2b-lead" data-en="We help clinics set up and grow their international patient services. We develop a medical tourism strategy, represent your clinic in target markets, build your website and partner network, train your team and automate routine tasks.">
        Создаём и развиваем международные направления клиник под ключ: от стратегии медицинского туризма и представительства на целевых рынках до сайта, партнёрств, команды и автоматизации.
       </p>
       <div class="b2b-actions">
-       <a class="button button-dark" href="#assessment">
+       <a class="button button-dark" href="#assessment" data-en="Request a project assessment">
         Получить оценку проекта
        </a>
-       <a class="b2b-text-link" href="#solutions">
+       <a class="b2b-text-link" href="#solutions" data-en="Explore our services">
         Изучить решения
        </a>
       </div>
-      <p class="b2b-note">
+      <p class="b2b-note" data-en="We’ll provide an initial assessment within one day of receiving your enquiry.">
        Предварительная оценка в течение 1 дня после получения заявки.
       </p>
      </div>
      <aside class="b2b-hero-aside">
-      <h2>
+      <h2 data-en="What we build with your clinic">
        Что мы создаём для клиники
       </h2>
       <article class="b2b-path-item">
@@ -123,10 +125,10 @@
         01
        </span>
        <div>
-        <h3>
+        <h3 data-en="Strategy">
          Стратегия
         </h3>
-        <p>
+        <p data-en="Market research, a review of your current services and a roadmap">
          Рынки, аудит, дорожная карта
         </p>
        </div>
@@ -136,10 +138,10 @@
         02
        </span>
        <div>
-        <h3>
+        <h3 data-en="Infrastructure">
          Инфраструктура
         </h3>
-        <p>
+        <p data-en="Team, workflows and CRM">
          Команда, процессы, CRM
         </p>
        </div>
@@ -149,10 +151,10 @@
         03
        </span>
        <div>
-        <h3>
+        <h3 data-en="Patient outreach">
          Привлечение
         </h3>
-        <p>
+        <p data-en="Search visibility, business partnerships, direct outreach and local representation">
          SEO, B2B и B2C, представительство
         </p>
        </div>
@@ -162,15 +164,15 @@
         04
        </span>
        <div>
-        <h3>
+        <h3 data-en="Growth">
          Развитие
         </h3>
-        <p>
+        <p data-en="Enquiry tracking, performance analysis and expansion">
          Воронка, аналитика, масштабирование
         </p>
        </div>
       </article>
-      <p class="b2b-note">
+      <p class="b2b-note" data-en="We tailor the project to your clinic’s needs.">
        Индивидуальное решение для каждой клиники, а не универсальный пакет.
       </p>
      </aside>
@@ -178,13 +180,13 @@
    </section>
    <section class="section b2b-section" id="solutions">
     <div class="shell">
-     <p class="eyebrow">
+     <p class="eyebrow" data-en="01 / Services for clinics">
       01 / Решения для клиник
      </p>
-     <h2>
+     <h2 data-en="International growth takes more than marketing.">
       Международный рост — это не только маркетинг.
      </h2>
-     <p class="b2b-section-intro">
+     <p class="b2b-section-intro" data-en="We bring together healthcare expertise, business development and digital tools so your clinic can attract international patients and manage their care independently.">
       Мы объединяем медицинскую экспертизу, развитие бизнеса и цифровые инструменты, чтобы клиника могла выстроить самостоятельную систему привлечения и сопровождения иностранных пациентов.
      </p>
      <div class="b2b-cards">
@@ -192,10 +194,10 @@
        <span class="eyebrow">
         01 / STRATEGY
        </span>
-       <h3>
+       <h3 data-en="Review and roadmap">
         Аудит и дорожная карта
        </h3>
-       <p>
+       <p data-en="We assess your clinic’s readiness, research potential markets and competitors, and recommend how to launch your services.">
         Оцениваем готовность клиники, анализируем рынки и конкурентов, определяем наиболее подходящую модель запуска.
        </p>
       </article>
@@ -203,10 +205,10 @@
        <span class="eyebrow">
         02 / OPERATIONS
        </span>
-       <h3>
+       <h3 data-en="International patient office">
         Международный отдел
        </h3>
-       <p>
+       <p data-en="We design workflows, decide how to route enquiries, define staff responsibilities and communication standards, and help you recruit and train your team.">
         Проектируем процессы, маршрутизацию запросов, роли сотрудников, стандарты коммуникации, найм и обучение.
        </p>
       </article>
@@ -214,10 +216,10 @@
        <span class="eyebrow">
         03 / DIGITAL
        </span>
-       <h3>
+       <h3 data-en="Website and marketing">
         Сайт и маркетинг
        </h3>
-       <p>
+       <p data-en="We build a search-friendly website for your international services and create landing pages, content and campaigns for each target market.">
         Создаём SEO-оптимизированный сайт направления, посадочные страницы, контент и кампании для целевых рынков.
        </p>
       </article>
@@ -225,10 +227,10 @@
        <span class="eyebrow">
         04 / BUSINESS DEVELOPMENT
        </span>
-       <h3>
+       <h3 data-en="Partnerships and enquiries">
         Партнёрская сеть и лиды
        </h3>
-       <p>
+       <p data-en="We represent your clinic, reach out to potential partners and generate patient enquiries. You can track each enquiry from first contact onwards.">
         Выстраиваем B2B-аутрич, партнёрства, представительство и B2C-лидогенерацию с прозрачной воронкой.
        </p>
       </article>
@@ -236,10 +238,10 @@
        <span class="eyebrow">
         05 / AUTOMATION
        </span>
-       <h3>
+       <h3 data-en="CRM and automation">
         CRM и автоматизация
        </h3>
-       <p>
+       <p data-en="We set up systems to manage enquiries, generate reports, monitor response times and measure how well each channel performs.">
         Настраиваем обработку заявок, отчётность, контроль скорости ответа и аналитику эффективности каналов.
        </p>
       </article>
@@ -247,10 +249,10 @@
        <span class="eyebrow">
         06 / COMPLIANCE
        </span>
-       <h3>
+       <h3 data-en="Legal preparation">
         Правовая подготовка
        </h3>
-       <p>
+       <p data-en="We coordinate with specialist lawyers on contracts, consent forms, data protection and medical advertising requirements.">
         Координируем работу с профильными юристами: договоры, согласия, требования к данным и медицинской рекламе.
        </p>
       </article>
@@ -259,13 +261,13 @@
    </section>
    <section class="section b2b-section b2b-tint" id="process">
     <div class="shell">
-     <p class="eyebrow">
+     <p class="eyebrow" data-en="02 / Our approach">
       02 / Наш подход
      </p>
-     <h2>
+     <h2 data-en="Five steps to an international patient service">
       Пять этапов создания системы
      </h2>
-     <p class="b2b-section-intro">
+     <p class="b2b-section-intro" data-en="The plan, timeline and scope depend on the size of your organisation and how ready you are to launch.">
       План, сроки и объём внедрения зависят от масштаба и готовности вашей организации.
      </p>
      <div class="b2b-steps">
@@ -273,10 +275,10 @@
        <span class="b2b-number">
         01
        </span>
-       <h3>
+       <h3 data-en="Assessment">
         Диагностика
        </h3>
-       <p>
+       <p data-en="Your goals, resources, budget and existing infrastructure.">
         Цели, возможности, бюджет, текущая инфраструктура.
        </p>
       </article>
@@ -284,10 +286,10 @@
        <span class="b2b-number">
         02
        </span>
-       <h3>
+       <h3 data-en="Planning">
         Проектирование
        </h3>
-       <p>
+       <p data-en="Target markets, a roadmap, workflows and performance indicators.">
         Целевые рынки, дорожная карта, процессы, KPI.
        </p>
       </article>
@@ -295,10 +297,10 @@
        <span class="b2b-number">
         03
        </span>
-       <h3>
+       <h3 data-en="Implementation">
         Внедрение
        </h3>
-       <p>
+       <p data-en="Website, staffing, CRM, training and operating procedures.">
         Сайт, команда, CRM, обучение и регламенты.
        </p>
       </article>
@@ -306,10 +308,10 @@
        <span class="b2b-number">
         04
        </span>
-       <h3>
+       <h3 data-en="Market entry">
         Выход на рынок
        </h3>
-       <p>
+       <p data-en="Outreach, partnerships, campaigns and enquiry management.">
         Аутрич, партнёрства, кампании и обработка запросов.
        </p>
       </article>
@@ -317,10 +319,10 @@
        <span class="b2b-number">
         05
        </span>
-       <h3>
+       <h3 data-en="Growth">
         Развитие
        </h3>
-       <p>
+       <p data-en="Performance analysis, improvements and expansion into new markets.">
         Аналитика, оптимизация и расширение покрытия.
        </p>
       </article>
@@ -329,60 +331,60 @@
    </section>
    <section class="section b2b-section" id="partners">
     <div class="shell">
-     <p class="eyebrow">
+     <p class="eyebrow" data-en="03 / Our partners">
       03 / Для разных партнёров
      </p>
-     <h2>
+     <h2 data-en="One team, different business needs">
       Один опыт. Разные бизнес-задачи.
      </h2>
-     <p class="b2b-section-intro">
+     <p class="b2b-section-intro" data-en="We tailor our work to each partner’s business model.">
       Каждый партнёр получает отдельное решение, соответствующее его модели бизнеса.
      </p>
      <div class="b2b-partners">
       <article class="b2b-feature">
-       <p class="eyebrow">
+       <p class="eyebrow" data-en="OUR MAIN FOCUS">
         ОСНОВНОЕ НАПРАВЛЕНИЕ
        </p>
-       <h3>
+       <h3 data-en="Clinics and medical centres">
         Клиники и медицинские центры
        </h3>
-       <p>
+       <p data-en="We set up your international patient office and help you develop your services as you grow.">
         Полный сетап международного отдела и дальнейшее развитие системы работы с иностранными пациентами.
        </p>
-       <a class="button button-dark" href="#assessment">
+       <a class="button button-dark" href="#assessment" data-en="Assess your clinic’s readiness">
         Оценить готовность клиники
        </a>
       </article>
       <div class="b2b-partner-list">
        <article class="b2b-partner">
-        <h3>
+        <h3 data-en="Medical tourism agencies">
          Агентства медицинского туризма
         </h3>
-        <p>
+        <p data-en="Reach new markets and expand your network of healthcare partners.">
          Расширение покрытия и сети медицинских партнёров.
         </p>
        </article>
        <article class="b2b-partner">
-        <h3>
+        <h3 data-en="VIP travel agencies">
          VIP-туристические агентства
         </h3>
-        <p>
+        <p data-en="Help clients find planned and urgent medical care abroad.">
          Плановая и экстренная медицинская навигация за рубежом.
         </p>
        </article>
        <article class="b2b-partner">
-        <h3>
+        <h3 data-en="Luxury hotels">
          Премиальные отели
         </h3>
-        <p>
+        <p data-en="Offer guests help arranging medical care as an additional service.">
          Медицинская поддержка как дополнительный сервис для гостей.
         </p>
        </article>
        <article class="b2b-partner">
-        <h3>
+        <h3 data-en="Concierge services">
          Консьерж-сервисы
         </h3>
-        <p>
+        <p data-en="Add personal medical guidance to your range of services.">
          Интеграция медицинского сопровождения в портфель услуг.
         </p>
        </article>
@@ -392,70 +394,70 @@
    </section>
    <section class="section b2b-section b2b-tint" id="vip">
     <div class="shell">
-     <p class="eyebrow">
+     <p class="eyebrow" data-en="04 / VIP service concept">
       04 / Концепция VIP-сервиса
      </p>
-     <h2>
+     <h2 data-en="Your clients always know whom to contact.">
       Клиент всегда знает, к кому обратиться.
      </h2>
      <div class="b2b-vip-grid">
       <div>
-       <p>
+       <p data-en="Our partners can offer high-end travellers and guests personal help finding medical care. Clients receive an invitation to use the service through a mobile wellness app or a web browser.">
         Дополнительный сервис медицинской навигации для состоятельных путешественников и гостей премиальных партнёров. Доступ по приглашению в мобильное wellness-приложение или веб-версию.
        </p>
        <ul>
-        <li>
+        <li data-en="The partner offers a package and sets the access period.">
          Партнёр предлагает пакет и задаёт срок действия доступа.
         </li>
-        <li>
+        <li data-en="With the client’s consent, the partner shares their contact details through a connected system or by email.">
          После согласия клиента передаёт контакты по интеграции или электронной почте.
         </li>
-        <li>
+        <li data-en="The client receives an invitation and can view their package, start a chat, request help and explore offers from local partners.">
          Клиент получает приглашение, видит свой пакет, чат, кнопку помощи и предложения локальных партнёров.
         </li>
        </ul>
-       <button class="button button-dark" id="partnerLink" type="button">
+       <button class="button button-dark" id="partnerLink" type="button" data-en="Discuss a partnership">
         Обсудить партнёрство
        </button>
       </div>
       <aside class="b2b-vip-aside">
-       <p class="eyebrow">
+       <p class="eyebrow" data-en="Wellness / Care · By invitation only">
         Wellness / Care · Доступ по приглашению
        </p>
-       <h3>
+       <h3 data-en="Support while travelling">
         Помощь в поездке
        </h3>
-       <p>
+       <p data-en="Available for the duration of your package">
         Действует в течение вашего пакета
        </p>
-       <p class="b2b-sos">
+       <p class="b2b-sos" data-en="SOS · Request help">
         SOS · Запросить помощь
        </p>
        <article class="b2b-partner">
-        <h3>
+        <h3 data-en="Support chat">
          Чат поддержки
         </h3>
-        <p>
+        <p data-en="Contact a coordinator">
          Связаться с координатором
         </p>
        </article>
        <article class="b2b-partner">
-        <h3>
+        <h3 data-en="My package">
          Мой пакет
         </h3>
-        <p>
+        <p data-en="Included services">
          Включённые услуги
         </p>
        </article>
        <article class="b2b-partner">
-        <h3>
+        <h3 data-en="Partner offers">
          Предложения партнёров
         </h3>
-        <p>
+        <p data-en="Hotels, transfers and restaurants">
          Отели, трансфер, рестораны
         </p>
        </article>
-       <p class="b2b-note">
+       <p class="b2b-note" data-en="Interface concept. The SOS feature does not replace local emergency services.">
         Концепт интерфейса. SOS не заменяет местные экстренные службы.
        </p>
       </aside>
@@ -464,13 +466,13 @@
    </section>
    <section class="section b2b-section" id="team">
     <div class="shell">
-     <p class="eyebrow">
+     <p class="eyebrow" data-en="05 / Our team">
       05 / Команда
      </p>
-     <h2>
+     <h2 data-en="One team for strategy and delivery">
       Экспертиза и исполнение в одной команде.
      </h2>
-     <p class="b2b-section-intro">
+     <p class="b2b-section-intro" data-en="We tailor each project to your organisation, combining healthcare expertise, patient outreach, technology, marketing and operational support.">
       Наша уникальность — индивидуальное внедрение, объединяющее знания, лиды, технологии, маркетинг и операционную поддержку.
      </p>
      <div class="b2b-team-grid">
@@ -478,20 +480,20 @@
        <p class="eyebrow">
         MEDICAL GUIDANCE &amp; STRATEGY
        </p>
-       <h3>
+       <h3 data-en="Natallia Genova">
         Наталья Генова
        </h3>
        <ul>
-        <li>
+        <li data-en="Healthcare expertise and consulting">
          Отраслевая экспертиза и консультации
         </li>
-        <li>
+        <li data-en="Choosing a growth strategy and developing a roadmap">
          Дорожная карта и выбор модели развития
         </li>
-        <li>
+        <li data-en="Operating procedures, workflows, recruitment and training">
          Регламенты, процессы, подбор и обучение команды
         </li>
-        <li>
+        <li data-en="Coordination of patient support">
          Координация медицинского сопровождения
         </li>
        </ul>
@@ -500,51 +502,51 @@
        <p class="eyebrow">
         BUSINESS DEVELOPMENT &amp; DIGITAL
        </p>
-       <h3>
+       <h3 data-en="Business Development and Digital Team">
         Business Development And Digital Team
        </h3>
        <ul>
-        <li>
+        <li data-en="Market research and entry strategy">
          Маркетинговые исследования и стратегия выхода на рынки
         </li>
-        <li>
+        <li data-en="Search-optimised websites, digital marketing and analytics">
          SEO-сайты, digital-маркетинг, аналитика
         </li>
-        <li>
+        <li data-en="B2B partnerships and direct patient enquiries">
          B2B-партнёрства и B2C-лидогенерация
         </li>
-        <li>
+        <li data-en="CRM, automation and enquiry tracking">
          CRM, автоматизация и управление воронкой
         </li>
        </ul>
       </article>
      </div>
      <div class="b2b-tags">
-      <span>
+      <span data-en="Russia">
        Россия
       </span>
-      <span>
+      <span data-en="Belarus">
        Беларусь
       </span>
-      <span>
+      <span data-en="Kazakhstan">
        Казахстан
       </span>
-      <span>
+      <span data-en="Azerbaijan">
        Азербайджан
       </span>
-      <span>
+      <span data-en="Georgia">
        Грузия
       </span>
-      <span>
+      <span data-en="Kyrgyzstan">
        Кыргызстан
       </span>
-      <span>
+      <span data-en="United Arab Emirates">
        ОАЭ
       </span>
-      <span>
+      <span data-en="United States">
        США
       </span>
-      <span>
+      <span data-en="Other markets">
        Другие рынки
       </span>
      </div>
@@ -552,108 +554,108 @@
    </section>
    <section class="section b2b-section b2b-tint" id="assessment">
     <div class="shell">
-     <p class="eyebrow">
+     <p class="eyebrow" data-en="06 / Initial assessment">
       06 / Предварительная оценка
      </p>
-     <h2>
+     <h2 data-en="How can your clinic start welcoming international patients?">
       С чего начать международное развитие вашей клиники?
      </h2>
      <div class="b2b-assess-grid">
       <div class="b2b-assess-copy">
-       <p>
+       <p data-en="Answer a few questions about your clinic. Our team will use your answers to prepare an initial assessment within one day of receiving your enquiry.">
         Ответьте на несколько вопросов. На основании ваших ответов команда сможет подготовить предварительную оценку в течение одного дня после получения заявки.
        </p>
        <ul>
-        <li>
+        <li data-en="An assessment of your readiness to serve international patients">
          Оценка текущей готовности к международному направлению
         </li>
-        <li>
+        <li data-en="Initial priorities and the likely scope of the project">
          Предварительные приоритеты и возможный объём проекта
         </li>
-        <li>
+        <li data-en="Next steps for discussing strategy and budget">
          Следующий шаг для обсуждения стратегии и бюджета
         </li>
        </ul>
-       <p class="b2b-note">
+       <p class="b2b-note" data-en="The form takes about 3–5 minutes. We’ll confirm the final fee after a consultation.">
         Заполнение займёт около 3–5 минут. Финальная стоимость определяется после консультации.
        </p>
       </div>
       <div class="form-card">
        <form id="assessmentForm" novalidate="">
         <fieldset class="step">
-         <h3 class="step-title">
+         <h3 class="step-title" data-en="Target markets and clinic size">
           Целевые рынки и масштаб
          </h3>
-         <p class="step-description">
+         <p class="step-description" data-en="Tell us about the markets you’re interested in and how your clinic is organised.">
           Расскажите о вашем интересе и структуре клиники.
          </p>
          <div class="field">
-          <label for="worldRegion">
+          <label for="worldRegion" data-en="Which region are you interested in? *">
            Какой регион мира вас интересует? *
           </label>
           <select id="worldRegion" name="worldRegion" required="">
-           <option value="">
+           <option value="" data-en="Select a region">
             Выберите регион
            </option>
-           <option>
+           <option value="Россия и СНГ" data-en="Russia and the CIS">
             Россия и СНГ
            </option>
-           <option>
+           <option value="Европа" data-en="Europe">
             Европа
            </option>
-           <option>
+           <option value="Ближний Восток" data-en="Middle East">
             Ближний Восток
            </option>
-           <option>
+           <option value="Азия и Тихоокеанский регион" data-en="Asia Pacific">
             Азия и Тихоокеанский регион
            </option>
-           <option>
+           <option value="Северная Америка" data-en="North America">
             Северная Америка
            </option>
-           <option>
+           <option value="Латинская Америка" data-en="Latin America">
             Латинская Америка
            </option>
-           <option>
+           <option value="Африка" data-en="Africa">
             Африка
            </option>
-           <option>
+           <option value="Несколько регионов / весь мир" data-en="Multiple regions or worldwide">
             Несколько регионов / весь мир
            </option>
-           <option>
+           <option value="Пока не определились" data-en="Undecided">
             Пока не определились
            </option>
           </select>
          </div>
          <div class="field">
-          <label for="country">
+          <label for="country" data-en="Which country, if you already have one in mind?">
            Конкретная страна, если уже определились
           </label>
-          <input id="country" name="country" placeholder="Например, ОАЭ или Казахстан" type="text"/>
+          <input id="country" name="country" placeholder="Например, ОАЭ или Казахстан" data-en-placeholder="For example, the UAE or Kazakhstan" type="text"/>
          </div>
          <div class="field">
-          <label for="clinicType">
+          <label for="clinicType" data-en="Type of clinic *">
            Тип клиники *
           </label>
           <select id="clinicType" name="clinicType" required="">
-           <option value="">
+           <option value="" data-en="Select a clinic type">
             Выберите тип
            </option>
-           <option>
+           <option value="Профильная клиника" data-en="Specialist clinic">
             Профильная клиника
            </option>
-           <option>
+           <option value="Многопрофильная клиника" data-en="Multispecialty clinic">
             Многопрофильная клиника
            </option>
-           <option>
+           <option value="Медицинский центр" data-en="Medical centre">
             Медицинский центр
            </option>
           </select>
          </div>
          <div class="field">
-          <label>
+          <label data-en="How many locations does your clinic have? *">
            Сколько филиалов у клиники? *
           </label>
-          <div aria-label="Число филиалов" class="choices" role="group">
+          <div aria-label="Число филиалов" data-en-label="Number of locations" class="choices" role="group">
            <label class="choice">
             <input name="branches" required="" type="radio" value="1"/>
             <span>
@@ -674,20 +676,20 @@
            </label>
            <label class="choice">
             <input name="branches" type="radio" value="10 и более"/>
-            <span>
+            <span data-en="10 or more">
              10 и более
             </span>
            </label>
           </div>
          </div>
          <div class="field">
-          <label>
+          <label data-en="How many people do you employ in total? *">
            Сколько сотрудников всего? *
           </label>
-          <div aria-label="Число сотрудников" class="choices" role="group">
+          <div aria-label="Число сотрудников" data-en-label="Number of employees" class="choices" role="group">
            <label class="choice">
             <input name="staff" required="" type="radio" value="До 10"/>
-            <span>
+            <span data-en="Under 10">
              До 10
             </span>
            </label>
@@ -712,338 +714,338 @@
           </div>
          </div>
          <div class="field">
-          <label for="russiaRegion">
+          <label for="russiaRegion" data-en="Which region of Russia does your clinic operate in?">
            В каких регионах России работает клиника?
           </label>
           <select id="russiaRegion" name="russiaRegions">
-           <option value="">
+           <option value="" data-en="Select a region">
             Выберите регион
            </option>
-           <option>
+           <option value="Республика Адыгея" data-en="Republic of Adygea">
             Республика Адыгея
            </option>
-           <option>
+           <option value="Республика Алтай" data-en="Altai Republic">
             Республика Алтай
            </option>
-           <option>
+           <option value="Республика Башкортостан" data-en="Republic of Bashkortostan">
             Республика Башкортостан
            </option>
-           <option>
+           <option value="Республика Бурятия" data-en="Republic of Buryatia">
             Республика Бурятия
            </option>
-           <option>
+           <option value="Республика Дагестан" data-en="Republic of Dagestan">
             Республика Дагестан
            </option>
-           <option>
+           <option value="Донецкая Народная Республика" data-en="Donetsk People’s Republic">
             Донецкая Народная Республика
            </option>
-           <option>
+           <option value="Республика Ингушетия" data-en="Republic of Ingushetia">
             Республика Ингушетия
            </option>
-           <option>
+           <option value="Кабардино-Балкарская Республика" data-en="Kabardino-Balkarian Republic">
             Кабардино-Балкарская Республика
            </option>
-           <option>
+           <option value="Республика Калмыкия" data-en="Republic of Kalmykia">
             Республика Калмыкия
            </option>
-           <option>
+           <option value="Карачаево-Черкесская Республика" data-en="Karachay-Cherkess Republic">
             Карачаево-Черкесская Республика
            </option>
-           <option>
+           <option value="Республика Карелия" data-en="Republic of Karelia">
             Республика Карелия
            </option>
-           <option>
+           <option value="Республика Коми" data-en="Komi Republic">
             Республика Коми
            </option>
-           <option>
+           <option value="Республика Крым" data-en="Republic of Crimea">
             Республика Крым
            </option>
-           <option>
+           <option value="Луганская Народная Республика" data-en="Luhansk People’s Republic">
             Луганская Народная Республика
            </option>
-           <option>
+           <option value="Республика Марий Эл" data-en="Mari El Republic">
             Республика Марий Эл
            </option>
-           <option>
+           <option value="Республика Мордовия" data-en="Republic of Mordovia">
             Республика Мордовия
            </option>
-           <option>
+           <option value="Республика Саха (Якутия)" data-en="Sakha Republic (Yakutia)">
             Республика Саха (Якутия)
            </option>
-           <option>
+           <option value="Республика Северная Осетия-Алания" data-en="Republic of North Ossetia–Alania">
             Республика Северная Осетия-Алания
            </option>
-           <option>
+           <option value="Республика Татарстан" data-en="Republic of Tatarstan">
             Республика Татарстан
            </option>
-           <option>
+           <option value="Республика Тыва" data-en="Republic of Tuva">
             Республика Тыва
            </option>
-           <option>
+           <option value="Удмуртская Республика" data-en="Udmurt Republic">
             Удмуртская Республика
            </option>
-           <option>
+           <option value="Республика Хакасия" data-en="Republic of Khakassia">
             Республика Хакасия
            </option>
-           <option>
+           <option value="Чеченская Республика" data-en="Chechen Republic">
             Чеченская Республика
            </option>
-           <option>
+           <option value="Чувашская Республика" data-en="Chuvash Republic">
             Чувашская Республика
            </option>
-           <option>
+           <option value="Алтайский край" data-en="Altai Krai">
             Алтайский край
            </option>
-           <option>
+           <option value="Забайкальский край" data-en="Zabaykalsky Krai">
             Забайкальский край
            </option>
-           <option>
+           <option value="Камчатский край" data-en="Kamchatka Krai">
             Камчатский край
            </option>
-           <option>
+           <option value="Краснодарский край" data-en="Krasnodar Krai">
             Краснодарский край
            </option>
-           <option>
+           <option value="Красноярский край" data-en="Krasnoyarsk Krai">
             Красноярский край
            </option>
-           <option>
+           <option value="Пермский край" data-en="Perm Krai">
             Пермский край
            </option>
-           <option>
+           <option value="Приморский край" data-en="Primorsky Krai">
             Приморский край
            </option>
-           <option>
+           <option value="Ставропольский край" data-en="Stavropol Krai">
             Ставропольский край
            </option>
-           <option>
+           <option value="Хабаровский край" data-en="Khabarovsk Krai">
             Хабаровский край
            </option>
-           <option>
+           <option value="Амурская область" data-en="Amur Oblast">
             Амурская область
            </option>
-           <option>
+           <option value="Архангельская область" data-en="Arkhangelsk Oblast">
             Архангельская область
            </option>
-           <option>
+           <option value="Астраханская область" data-en="Astrakhan Oblast">
             Астраханская область
            </option>
-           <option>
+           <option value="Белгородская область" data-en="Belgorod Oblast">
             Белгородская область
            </option>
-           <option>
+           <option value="Брянская область" data-en="Bryansk Oblast">
             Брянская область
            </option>
-           <option>
+           <option value="Владимирская область" data-en="Vladimir Oblast">
             Владимирская область
            </option>
-           <option>
+           <option value="Волгоградская область" data-en="Volgograd Oblast">
             Волгоградская область
            </option>
-           <option>
+           <option value="Вологодская область" data-en="Vologda Oblast">
             Вологодская область
            </option>
-           <option>
+           <option value="Воронежская область" data-en="Voronezh Oblast">
             Воронежская область
            </option>
-           <option>
+           <option value="Запорожская область" data-en="Zaporizhzhia Oblast">
             Запорожская область
            </option>
-           <option>
+           <option value="Ивановская область" data-en="Ivanovo Oblast">
             Ивановская область
            </option>
-           <option>
+           <option value="Иркутская область" data-en="Irkutsk Oblast">
             Иркутская область
            </option>
-           <option>
+           <option value="Калининградская область" data-en="Kaliningrad Oblast">
             Калининградская область
            </option>
-           <option>
+           <option value="Калужская область" data-en="Kaluga Oblast">
             Калужская область
            </option>
-           <option>
+           <option value="Кемеровская область (Кузбасс)" data-en="Kemerovo Oblast (Kuzbass)">
             Кемеровская область (Кузбасс)
            </option>
-           <option>
+           <option value="Кировская область" data-en="Kirov Oblast">
             Кировская область
            </option>
-           <option>
+           <option value="Костромская область" data-en="Kostroma Oblast">
             Костромская область
            </option>
-           <option>
+           <option value="Курганская область" data-en="Kurgan Oblast">
             Курганская область
            </option>
-           <option>
+           <option value="Курская область" data-en="Kursk Oblast">
             Курская область
            </option>
-           <option>
+           <option value="Ленинградская область" data-en="Leningrad Oblast">
             Ленинградская область
            </option>
-           <option>
+           <option value="Липецкая область" data-en="Lipetsk Oblast">
             Липецкая область
            </option>
-           <option>
+           <option value="Магаданская область" data-en="Magadan Oblast">
             Магаданская область
            </option>
-           <option>
+           <option value="Московская область" data-en="Moscow Oblast">
             Московская область
            </option>
-           <option>
+           <option value="Мурманская область" data-en="Murmansk Oblast">
             Мурманская область
            </option>
-           <option>
+           <option value="Нижегородская область" data-en="Nizhny Novgorod Oblast">
             Нижегородская область
            </option>
-           <option>
+           <option value="Новгородская область" data-en="Novgorod Oblast">
             Новгородская область
            </option>
-           <option>
+           <option value="Новосибирская область" data-en="Novosibirsk Oblast">
             Новосибирская область
            </option>
-           <option>
+           <option value="Омская область" data-en="Omsk Oblast">
             Омская область
            </option>
-           <option>
+           <option value="Оренбургская область" data-en="Orenburg Oblast">
             Оренбургская область
            </option>
-           <option>
+           <option value="Орловская область" data-en="Oryol Oblast">
             Орловская область
            </option>
-           <option>
+           <option value="Пензенская область" data-en="Penza Oblast">
             Пензенская область
            </option>
-           <option>
+           <option value="Псковская область" data-en="Pskov Oblast">
             Псковская область
            </option>
-           <option>
+           <option value="Ростовская область" data-en="Rostov Oblast">
             Ростовская область
            </option>
-           <option>
+           <option value="Рязанская область" data-en="Ryazan Oblast">
             Рязанская область
            </option>
-           <option>
+           <option value="Самарская область" data-en="Samara Oblast">
             Самарская область
            </option>
-           <option>
+           <option value="Саратовская область" data-en="Saratov Oblast">
             Саратовская область
            </option>
-           <option>
+           <option value="Сахалинская область" data-en="Sakhalin Oblast">
             Сахалинская область
            </option>
-           <option>
+           <option value="Свердловская область" data-en="Sverdlovsk Oblast">
             Свердловская область
            </option>
-           <option>
+           <option value="Смоленская область" data-en="Smolensk Oblast">
             Смоленская область
            </option>
-           <option>
+           <option value="Тамбовская область" data-en="Tambov Oblast">
             Тамбовская область
            </option>
-           <option>
+           <option value="Тверская область" data-en="Tver Oblast">
             Тверская область
            </option>
-           <option>
+           <option value="Томская область" data-en="Tomsk Oblast">
             Томская область
            </option>
-           <option>
+           <option value="Тульская область" data-en="Tula Oblast">
             Тульская область
            </option>
-           <option>
+           <option value="Тюменская область" data-en="Tyumen Oblast">
             Тюменская область
            </option>
-           <option>
+           <option value="Ульяновская область" data-en="Ulyanovsk Oblast">
             Ульяновская область
            </option>
-           <option>
+           <option value="Херсонская область" data-en="Kherson Oblast">
             Херсонская область
            </option>
-           <option>
+           <option value="Челябинская область" data-en="Chelyabinsk Oblast">
             Челябинская область
            </option>
-           <option>
+           <option value="Ярославская область" data-en="Yaroslavl Oblast">
             Ярославская область
            </option>
-           <option>
+           <option value="Москва" data-en="Moscow">
             Москва
            </option>
-           <option>
+           <option value="Санкт-Петербург" data-en="Saint Petersburg">
             Санкт-Петербург
            </option>
-           <option>
+           <option value="Севастополь" data-en="Sevastopol">
             Севастополь
            </option>
-           <option>
+           <option value="Еврейская автономная область" data-en="Jewish Autonomous Oblast">
             Еврейская автономная область
            </option>
-           <option>
+           <option value="Ненецкий автономный округ" data-en="Nenets Autonomous Okrug">
             Ненецкий автономный округ
            </option>
-           <option>
+           <option value="Ханты-Мансийский автономный округ-Югра" data-en="Khanty-Mansi Autonomous Okrug–Yugra">
             Ханты-Мансийский автономный округ-Югра
            </option>
-           <option>
+           <option value="Чукотский автономный округ" data-en="Chukotka Autonomous Okrug">
             Чукотский автономный округ
            </option>
-           <option>
+           <option value="Ямало-Ненецкий автономный округ" data-en="Yamalo-Nenets Autonomous Okrug">
             Ямало-Ненецкий автономный округ
            </option>
           </select>
-          <span class="hint">
+          <span class="hint" data-en="Select one region. Leave this field blank if your clinic is outside Russia.">
            Выберите один регион. Если клиника не в России, оставьте поле пустым.
           </span>
          </div>
          <div class="field">
-          <label for="otherRegion">
+          <label for="otherRegion" data-en="Other region or city where you operate (optional)">
            Другой регион / город присутствия (необязательно)
           </label>
-          <input id="otherRegion" name="otherRegion" placeholder="Укажите при необходимости" type="text"/>
+          <input id="otherRegion" name="otherRegion" placeholder="Укажите при необходимости" data-en-placeholder="Enter a region or city, if applicable" type="text"/>
          </div>
         </fieldset>
         <fieldset class="step">
-         <h3 class="step-title">
+         <h3 class="step-title" data-en="Current readiness">
           Текущая готовность
          </h3>
-         <p class="step-description">
+         <p class="step-description" data-en="Tell us about your resources and expectations for international patient services.">
           Оценим ресурсы и ожидания международного направления.
          </p>
          <div class="field">
-          <label>
+          <label data-en="Do your staff speak English? *">
            Сотрудники говорят на английском? *
           </label>
           <div class="choices">
            <label class="choice">
             <input name="english" required="" type="radio" value="Да"/>
-            <span>
+            <span data-en="Yes">
              Да
             </span>
            </label>
            <label class="choice">
             <input name="english" type="radio" value="Нет"/>
-            <span>
+            <span data-en="No">
              Нет
             </span>
            </label>
           </div>
          </div>
          <div class="field">
-          <label for="languages">
+          <label for="languages" data-en="What other languages do your staff speak?">
            Другие языки сотрудников
           </label>
-          <input id="languages" name="languages" placeholder="Например, арабский, немецкий, турецкий" type="text"/>
+          <input id="languages" name="languages" placeholder="Например, арабский, немецкий, турецкий" data-en-placeholder="For example, Arabic, German or Turkish" type="text"/>
          </div>
          <div class="field">
-          <label>
+          <label data-en="Do you have an international patient department? *">
            Есть ли международный департамент? *
           </label>
           <div class="choices">
            <label class="choice">
             <input name="department" required="" type="radio" value="Да"/>
-            <span>
+            <span data-en="Yes">
              Да
             </span>
            </label>
            <label class="choice">
             <input name="department" type="radio" value="Нет"/>
-            <span>
+            <span data-en="No">
              Нет
             </span>
            </label>
@@ -1051,86 +1053,86 @@
          </div>
          <div class="conditional" hidden="" id="departmentDetails">
           <div class="field">
-           <label for="departmentAge">
+           <label for="departmentAge" data-en="How long has the department been operating? *">
             Как давно существует департамент? *
            </label>
            <select disabled="" id="departmentAge" name="departmentAge">
-            <option value="">
+            <option value="" data-en="Select a period">
              Выберите период
             </option>
-            <option>
+            <option value="Менее 6 месяцев" data-en="Less than 6 months">
              Менее 6 месяцев
             </option>
-            <option>
+            <option value="6–12 месяцев" data-en="6–12 months">
              6–12 месяцев
             </option>
-            <option>
+            <option value="1–3 года" data-en="1–3 years">
              1–3 года
             </option>
-            <option>
+            <option value="Более 3 лет" data-en="More than 3 years">
              Более 3 лет
             </option>
            </select>
           </div>
          </div>
          <div class="field">
-          <label>
+          <label data-en="Do you have a budget for developing international patient services? *">
            Есть ли бюджет на развитие международного направления? *
           </label>
           <div class="choices">
            <label class="choice">
             <input name="budget" required="" type="radio" value="Да"/>
-            <span>
+            <span data-en="Yes">
              Да
             </span>
            </label>
            <label class="choice">
             <input name="budget" type="radio" value="Нет"/>
-            <span>
+            <span data-en="No">
              Нет
             </span>
            </label>
           </div>
          </div>
          <div class="field">
-          <label>
+          <label data-en="When do you expect your first international patient? *">
            Когда ожидаете первого пациента из-за рубежа? *
           </label>
           <div class="choices">
            <label class="choice">
             <input name="timeline" required="" type="radio" value="Через месяц"/>
-            <span>
+            <span data-en="In a month">
              Через месяц
             </span>
            </label>
            <label class="choice">
             <input name="timeline" type="radio" value="Через 6 месяцев"/>
-            <span>
+            <span data-en="In 6 months">
              Через 6 месяцев
             </span>
            </label>
            <label class="choice">
             <input name="timeline" type="radio" value="Через год и более"/>
-            <span>
+            <span data-en="In a year or more">
              Через год и более
             </span>
            </label>
           </div>
          </div>
          <div class="field">
-          <label>
+          <label data-en="Are you already receiving enquiries from international patients? *">
            Уже обращаются иностранные пациенты? *
           </label>
           <div class="choices">
            <label class="choice">
             <input name="patients" required="" type="radio" value="Да"/>
-            <span>
+            <span data-en="Yes">
              Да
             </span>
            </label>
            <label class="choice">
             <input name="patients" type="radio" value="Нет"/>
-            <span>
+            <span data-en="No">
              Нет
             </span>
            </label>
@@ -1138,87 +1140,87 @@
          </div>
         </fieldset>
         <fieldset class="step">
-         <h3 class="step-title">
+         <h3 class="step-title" data-en="Contact details">
           Контакт для оценки
          </h3>
-         <p class="step-description">
+         <p class="step-description" data-en="Who should we contact to discuss the project?">
           Укажите, с кем связаться для обсуждения проекта.
          </p>
          <div class="field">
-          <label for="company">
+          <label for="company" data-en="Clinic or company name *">
            Название клиники / компании *
           </label>
-          <input id="company" name="company" placeholder="Название организации" required="" type="text"/>
+          <input id="company" name="company" placeholder="Название организации" data-en-placeholder="Organisation name" required="" type="text"/>
          </div>
          <div class="two">
           <div class="field">
-           <label for="contact">
+           <label for="contact" data-en="Your name *">
             Ваше имя *
            </label>
-           <input autocomplete="name" id="contact" name="contact" placeholder="Имя и фамилия" required="" type="text"/>
+           <input autocomplete="name" id="contact" name="contact" placeholder="Имя и фамилия" data-en-placeholder="Full name" required="" type="text"/>
           </div>
           <div class="field">
-           <label for="position">
+           <label for="position" data-en="Job title">
             Должность
            </label>
-           <input id="position" name="position" placeholder="CEO, владелец и т. д." type="text"/>
+           <input id="position" name="position" placeholder="CEO, владелец и т. д." data-en-placeholder="CEO, owner, etc." type="text"/>
           </div>
          </div>
          <div class="field">
-          <label for="email">
+          <label for="email" data-en="Work email *">
            Рабочий email *
           </label>
           <input autocomplete="email" id="email" name="email" placeholder="name@company.com" required="" type="email"/>
          </div>
          <div class="field">
-          <label for="phone">
+          <label for="phone" data-en="Phone / WhatsApp">
            Телефон / WhatsApp
           </label>
           <input autocomplete="tel" id="phone" name="phone" placeholder="+…" type="tel"/>
          </div>
          <div class="field">
-          <label for="website">
+          <label for="website" data-en="Organisation’s website">
            Сайт организации
           </label>
           <input id="website" name="website" placeholder="https://…" type="text"/>
          </div>
          <div class="field">
-          <label for="comment">
+          <label for="comment" data-en="Is there anything else we should know?">
            Что ещё важно учесть?
           </label>
-          <textarea id="comment" name="comment" placeholder="Цели, специализация, пожелания, партнёрский запрос…"></textarea>
+          <textarea id="comment" name="comment" placeholder="Цели, специализация, пожелания, партнёрский запрос…" data-en-placeholder="Goals, specialities, preferences or partnership ideas…"></textarea>
          </div>
          <label>
           <input id="consent" required="" type="checkbox"/>
           <span>
-           Согласен(на) на обработку указанных контактных данных для ответа на запрос. Подробнее — в <a href="privacy.html">политике конфиденциальности</a>.
+           <span data-en="I agree to the use of my contact details to respond to my enquiry. For more information, see the">Согласен(на) на обработку указанных контактных данных для ответа на запрос. Подробнее — в</span> <a href="privacy.html" data-en="privacy policy">политике конфиденциальности</a>.
           </span>
          </label>
         </fieldset>
-        <div class="form-honeypot" aria-hidden="true"><label for="companyFax">Факс</label><input id="companyFax" name="companyFax" type="text" tabindex="-1" autocomplete="off"/></div>
+        <div class="form-honeypot" aria-hidden="true"><label for="companyFax" data-en="Fax">Факс</label><input id="companyFax" name="companyFax" type="text" tabindex="-1" autocomplete="off"/></div>
         <div id="clinic-turnstile" class="turnstile-slot"></div>
         <p class="error" hidden="" id="formError" role="alert">
         </p>
         <div class="form-nav">
-         <button class="button button-dark" id="submit" type="submit">
+         <button class="button button-dark" id="submit" type="submit" data-en="Submit enquiry">
           Отправить заявку
          </button>
         </div>
        </form>
        <div class="success" hidden="" id="success">
-        <p class="eyebrow">
+        <p class="eyebrow" data-en="Enquiry accepted">
           Запрос принят
         </p>
-        <h3>
+        <h3 data-en="Thank you for getting in touch.">
          Спасибо за обращение.
         </h3>
-        <p>
+        <p data-en="The email service has accepted your enquiry. Delivery to the inbox has yet to be confirmed.">
          Почтовый сервис принял заявку. Это не подтверждение доставки письма в почтовый ящик.
         </p>
         <dl class="result" id="result">
         </dl>
         <div class="result-actions">
-         <button class="button button-outline" id="edit" type="button">
+         <button class="button button-outline" id="edit" type="button" data-en="New enquiry">
           Новая заявка
          </button>
         </div>
@@ -1230,39 +1232,39 @@
   </main>
   <dialog id="partnerDialog">
    <form id="partnerForm">
-    <p class="eyebrow">
+    <p class="eyebrow" data-en="Partnership enquiry">
      Запрос на партнёрство
     </p>
-    <h3>
+    <h3 data-en="Discuss adding a service">
      Обсудить дополнительный сервис
     </h3>
     <div class="field">
-     <label for="partnerType">
+     <label for="partnerType" data-en="Type of organisation *">
       Тип организации *
      </label>
      <select id="partnerType" required="">
-      <option value="">
+      <option value="" data-en="Select an option">
        Выберите
       </option>
-      <option>
+      <option value="Агентство медицинского туризма" data-en="Medical tourism agency">
        Агентство медицинского туризма
       </option>
-      <option>
+      <option value="VIP-туристическое агентство" data-en="VIP travel agency">
        VIP-туристическое агентство
       </option>
-      <option>
+      <option value="Премиальный отель" data-en="Luxury hotel">
        Премиальный отель
       </option>
-      <option>
+      <option value="Консьерж-сервис" data-en="Concierge service">
        Консьерж-сервис
       </option>
-      <option>
+      <option value="Другое" data-en="Other">
        Другое
       </option>
      </select>
     </div>
     <div class="field">
-     <label for="partnerCompany">
+     <label for="partnerCompany" data-en="Organisation name *">
       Название организации *
      </label>
      <input id="partnerCompany" required="" type="text"/>
@@ -1274,20 +1276,20 @@
      <input id="partnerEmail" required="" type="email"/>
     </div>
     <div class="field">
-     <label for="partnerComment">
+     <label for="partnerComment" data-en="Your enquiry">
       Ваш запрос
      </label>
-     <textarea id="partnerComment" placeholder="Страна, целевые клиенты, пожелания"></textarea>
+     <textarea id="partnerComment" placeholder="Страна, целевые клиенты, пожелания" data-en-placeholder="Country, target clients and preferences"></textarea>
     </div>
-    <label class="partner-consent"><input id="partnerConsent" type="checkbox" required=""/> Согласен(на) на обработку контактных данных для ответа на запрос. <a href="privacy.html">Политика конфиденциальности</a>.</label>
-    <div class="form-honeypot" aria-hidden="true"><label for="partnerFax">Факс</label><input id="partnerFax" type="text" tabindex="-1" autocomplete="off"/></div>
+    <label class="partner-consent"><input id="partnerConsent" type="checkbox" required=""/> <span data-en="I agree to the use of my contact details to respond to my enquiry.">Согласен(на) на обработку контактных данных для ответа на запрос.</span> <a href="privacy.html" data-en="Privacy policy">Политика конфиденциальности</a>.</label>
+    <div class="form-honeypot" aria-hidden="true"><label for="partnerFax" data-en="Fax">Факс</label><input id="partnerFax" type="text" tabindex="-1" autocomplete="off"/></div>
     <div id="partner-turnstile" class="turnstile-slot"></div>
     <p class="error" hidden="" id="partnerStatus" role="status" aria-live="polite"></p>
     <div class="form-nav">
-     <button class="button button-outline" id="closePartner" type="button">
+     <button class="button button-outline" id="closePartner" type="button" data-en="Close">
       Закрыть
      </button>
-     <button class="button button-dark" id="partnerSubmit" type="submit">
+     <button class="button button-dark" id="partnerSubmit" type="submit" data-en="Send enquiry">
       Отправить запрос
      </button>
     </div>
@@ -1309,7 +1311,7 @@
       </p>
      </div>
     </div>
-    <nav aria-label="Разделы сайта">
+    <nav aria-label="Разделы сайта" data-en-label="Site sections">
      <a href="index.html#services">
       С чем помогаю
      </a>
@@ -1329,7 +1331,7 @@
       Для клиник
      </a>
     </nav>
-    <nav aria-label="Контакты">
+    <nav aria-label="Контакты" data-en-label="Contact">
      <a href="https://wa.me/491777868304" rel="noopener noreferrer" target="_blank">
       WhatsApp
      </a>
@@ -1340,7 +1342,7 @@
       LinkedIn
      </a>
     </nav>
-    <nav aria-label="Правовая информация">
+    <nav aria-label="Правовая информация" data-en-label="Legal information">
      <a href="impressum.html">
       Impressum
      </a>

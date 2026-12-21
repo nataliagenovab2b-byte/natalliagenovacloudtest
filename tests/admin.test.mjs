@@ -271,7 +271,7 @@ if (process.env.QA_MODULES) test('page editor loads both languages without embed
   } finally { await browser.close(); }
 });
 
-if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery in each deployment layout', async () => {
+if (process.env.QA_MODULES) test('editor → Worker → public blog, gallery and bilingual clinic page', async context => {
   const require = createRequire(resolve(process.env.QA_MODULES, '__qa__.cjs'));
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ executablePath: process.env.QA_BROWSER });
@@ -400,6 +400,52 @@ if (process.env.QA_MODULES) test('editor → Worker → public blog and gallery 
       assert.match(await page.locator('.blog-byline').textContent(), /мин на чтение/);
       assert.equal(await page.locator('.lang-switch').getAttribute('href'), 'blog.html?lang=en');
     }
+    await context.test('clinic edits persist independently in Russian and English', async () => {
+      dist = true;
+      const openClinics = async () => {
+        await page.goto(origin + '/admin.html');
+        await press('Для клиник');
+        await page.getByRole('button', { name: 'b2b-top', exact: true }).waitFor();
+      };
+      const field = key => page.locator('.field-card').filter({ has: page.getByText(key, { exact: true }) });
+      const choose = (card, name) => card.getByRole('button', { name, exact: true }).click();
+      const save = async (card, lang, value) => {
+        await choose(card, lang.toUpperCase());
+        assert.equal(await page.locator('#open-page').getAttribute('href'), 'b2b.html?lang=' + lang);
+        await card.locator('textarea').fill(value);
+        const response = page.waitForResponse(result => result.url().endsWith('/api/admin/content') && result.request().method() === 'PUT');
+        await choose(card, 'Сохранить');
+        assert.equal((await response).status(), 200);
+      };
+      const title = field('text:b2b-top:h1:0');
+      const titles = { ru: 'Первый заголовок.\nВторая строка.', en: 'First heading.\nSecond line.' };
+      await openClinics();
+      assert.match(await title.locator('textarea').inputValue(), /^Ваш международный отдел\.\nС нуля/);
+      await save(title, 'ru', titles.ru);
+      await choose(title, 'EN');
+      assert.match(await title.locator('textarea').inputValue(), /^Your international office\.\nFrom setup/);
+      await save(title, 'en', titles.en);
+      await save(field('text:b2b-top:p:1'), 'ru', 'Описание для клиники');
+      await press('assessment');
+      await save(field('text:assessment:button:0'), 'en', 'Send assessment');
+      await press('partner');
+      await save(field('text:partner:h3:0'), 'ru', 'Запрос партнёра');
+      await openClinics();
+      for (const lang of ['ru', 'en']) {
+        await choose(title, lang.toUpperCase());
+        assert.equal(await title.locator('textarea').inputValue(), titles[lang]);
+      }
+      for (const lang of ['ru', 'en']) {
+        await page.goto(origin + '/b2b.html?lang=' + lang);
+        await page.evaluate(() => window.__cmsReady);
+        assert.deepEqual(await page.locator('h1 .b2b-headline-line').allTextContents(), titles[lang].split('\n'));
+        assert.match(await page.locator('.b2b-lead').textContent(), lang === 'ru' ? /Описание для клиники/ : /We help clinics/);
+        assert.equal((await page.locator('#submit').textContent()).trim(), lang === 'ru' ? 'Отправить заявку' : 'Send assessment');
+        await page.click('#partnerLink');
+        assert.equal((await page.locator('#partnerDialog h3').textContent()).trim(), lang === 'ru' ? 'Запрос партнёра' : 'Discuss adding a service');
+        assert.equal(await page.locator('[data-cms-key] :is(input,select,textarea)').count(), 0);
+      }
+    });
     assert.deepEqual(errors, []);
   } finally { github.restore(); await browser.close(); }
 });

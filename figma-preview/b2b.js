@@ -5,7 +5,17 @@ const SITE_KEY = '0x4AAAAAAGkvAFkU5OhU0Vxk'; // Public Turnstile site key.
 let clinicWidget;
 let partnerWidget;
 
-const labels = {
+const clinicLanguage = document.documentElement.lang;
+const inEnglish = clinicLanguage === 'en';
+const labels = inEnglish ? {
+  worldRegion: 'Target region', country: 'Country', clinicType: 'Clinic type',
+  branches: 'Locations', staff: 'Staff', russiaRegions: 'Region of Russia',
+  otherRegion: 'Other region or city', english: 'English-speaking staff', languages: 'Other languages',
+  department: 'International patient department', departmentAge: 'Time in operation',
+  budget: 'Budget available', timeline: 'First international patient expected', patients: 'International patient enquiries',
+  company: 'Organisation', contact: 'Name', position: 'Job title', email: 'Email',
+  phone: 'Phone', website: 'Website', comment: 'Comments',
+} : {
   worldRegion: 'Целевой регион', country: 'Конкретная страна', clinicType: 'Тип клиники',
   branches: 'Филиалы', staff: 'Сотрудники', russiaRegions: 'Регионы России',
   otherRegion: 'Другой регион', english: 'Английский язык', languages: 'Другие языки',
@@ -24,20 +34,40 @@ function showStatus(element, message, isError = true) {
 function renderPartnerWidget() {
   if (!window.turnstile || partnerWidget !== undefined) return;
   partnerWidget = turnstile.render('#partner-turnstile', {
-    sitekey: SITE_KEY, action: 'partner-contact', theme: 'light', size: innerWidth < 430 ? 'compact' : 'flexible',
-    'error-callback': () => showStatus($('#partnerStatus'), 'Не удалось загрузить проверку. Обновите страницу и попробуйте ещё раз.'),
+    sitekey: SITE_KEY, action: 'partner-contact', theme: 'light', language: clinicLanguage, size: innerWidth < 430 ? 'compact' : 'flexible',
+    'error-callback': () => showStatus($('#partnerStatus'), messages.verification_load),
   });
 }
 
 window.onTurnstileReady = () => {
   clinicWidget = turnstile.render('#clinic-turnstile', {
-    sitekey: SITE_KEY, action: 'clinic-contact', theme: 'light', size: innerWidth < 430 ? 'compact' : 'flexible',
-    'error-callback': () => showStatus($('#formError'), 'Не удалось загрузить проверку. Обновите страницу и попробуйте ещё раз.'),
+    sitekey: SITE_KEY, action: 'clinic-contact', theme: 'light', language: clinicLanguage, size: innerWidth < 430 ? 'compact' : 'flexible',
+    'error-callback': () => showStatus($('#formError'), messages.verification_load),
   });
   if ($('#partnerDialog').open) renderPartnerWidget();
 };
 
-const messages = {
+const messages = inEnglish ? {
+  not_configured: 'This form is not available yet. Please contact us on WhatsApp.',
+  turnstile_required: 'Please wait for verification to finish and try again.',
+  turnstile_failed: 'Verification failed or expired. Please try again.',
+  verification_unavailable: 'Verification is temporarily unavailable. Please try again later.',
+  email_unavailable: 'The email service could not accept your enquiry. Please try again later or contact us on WhatsApp.',
+  invalid_fields: 'Please check your answers and try again.',
+  consent_required: 'Please agree to the use of your contact details.',
+  verification_load: 'Verification could not load. Please refresh the page and try again.',
+  sending: 'Sending…',
+  failed: 'We couldn’t send your enquiry. Please try again later.',
+  offline: 'We couldn’t connect to the server. Please try again later or contact us on WhatsApp.',
+  required: 'Please complete the required fields and check your answers.',
+  accepted: 'The email service has accepted your enquiry. Delivery to the inbox has yet to be confirmed.',
+} : {
+  verification_load: 'Не удалось загрузить проверку. Обновите страницу и попробуйте ещё раз.',
+  sending: 'Отправляем…',
+  failed: 'Не удалось отправить запрос. Попробуйте позже.',
+  offline: 'Нет связи с сервером. Попробуйте позже или напишите в WhatsApp.',
+  required: 'Пожалуйста, заполните обязательные поля и проверьте формат данных.',
+  accepted: 'Почтовый сервис принял запрос. Это не подтверждение доставки письма в почтовый ящик.',
   not_configured: 'Отправка пока не настроена. Напишите нам в WhatsApp.',
   turnstile_required: 'Дождитесь завершения проверки и попробуйте ещё раз.',
   turnstile_failed: 'Проверка не пройдена или устарела. Попробуйте ещё раз.',
@@ -50,13 +80,13 @@ const messages = {
 async function send(type, fields, consent, companyFax, widgetId, status, button) {
   const token = window.turnstile && widgetId !== undefined ? turnstile.getResponse(widgetId) : '';
   if (!token) {
-    showStatus(status, 'Дождитесь завершения проверки и попробуйте ещё раз.');
+    showStatus(status, messages.turnstile_required);
     return false;
   }
   status.hidden = true;
   button.disabled = true;
   const oldText = button.textContent;
-  button.textContent = 'Отправляем…';
+  button.textContent = messages.sending;
   try {
     const response = await fetch('/api/contact', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -64,12 +94,12 @@ async function send(type, fields, consent, companyFax, widgetId, status, button)
     });
     const result = await response.json();
     if (response.status !== 202 || result.status !== 'accepted') {
-      showStatus(status, messages[result.status] || 'Не удалось отправить запрос. Попробуйте позже.');
+      showStatus(status, messages[result.status] || messages.failed);
       return false;
     }
     return true;
   } catch {
-    showStatus(status, 'Нет связи с сервером. Попробуйте позже или напишите в WhatsApp.');
+    showStatus(status, messages.offline);
     return false;
   } finally {
     if (window.turnstile && widgetId !== undefined) turnstile.reset(widgetId);
@@ -93,7 +123,7 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   const invalid = [...form.elements].find(element => !element.disabled && element.willValidate && !element.checkValidity());
   if (invalid) {
-    showStatus($('#formError'), 'Пожалуйста, заполните обязательные поля и проверьте формат данных.');
+    showStatus($('#formError'), messages.required);
     invalid.focus();
     invalid.reportValidity();
     return;
@@ -110,7 +140,11 @@ form.addEventListener('submit', async event => {
     const dt = document.createElement('dt');
     const dd = document.createElement('dd');
     dt.textContent = labels[key];
-    dd.textContent = value;
+    const control = form.elements.namedItem(key);
+    const selected = control instanceof HTMLSelectElement
+      ? control.selectedOptions[0]
+      : form.querySelector('input[name="' + key + '"]:checked + span');
+    dd.textContent = inEnglish && selected ? selected.textContent.trim() : value;
     result.append(dt, dd);
   }
   form.hidden = true;
@@ -149,6 +183,6 @@ partnerForm.addEventListener('submit', async event => {
   const accepted = await send('partner', fields, $('#partnerConsent').checked, $('#partnerFax').value,
     partnerWidget, $('#partnerStatus'), $('#partnerSubmit'));
   if (!accepted) return;
-  showStatus($('#partnerStatus'), 'Почтовый сервис принял запрос. Это не подтверждение доставки письма в почтовый ящик.', false);
+  showStatus($('#partnerStatus'), messages.accepted, false);
   $('#partnerSubmit').disabled = true;
 });

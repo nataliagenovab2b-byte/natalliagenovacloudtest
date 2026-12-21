@@ -21,22 +21,27 @@ function collectCmsFields(root) {
   const cmsFields = [];
   const cmsCounters = new Map();
 
-  const editable = root.querySelectorAll('main h1, main h2, main h3, main p, main summary, main li, main .story-person, main img, main .blog-sources a, section.contact h2, section.contact p, section.contact img, .site-footer strong, .site-footer span, .site-footer p');
+  const editable = root.querySelectorAll('main h1, main h2, main h3, main p, main summary, main li, main .story-person, main img, main .blog-sources a, section.contact h2, section.contact p, section.contact img, .site-footer strong, .site-footer span, .site-footer p, ' +
+    'body[data-page="b2b"] :is(main, #partnerDialog) :is(a[data-en], button[data-en], span.eyebrow, .b2b-tags span, .field > label, .choice span, label span[data-en]), ' +
+    '#partnerDialog h3, #partnerDialog .eyebrow');
   for (const element of editable) {
     if (element.closest('.blog-related, .blog-stories')) continue;
     if (element.closest('.blog-sources') && !element.matches('.blog-sources a')) continue;
     if (element.matches('li') && element.querySelector('p,li,h1,h2,h3')) continue;
     const kind = element.tagName === 'IMG' ? 'image' : 'text';
     const section = element.closest('main section[id], main article[id], section.contact[id]');
-    const group = section?.id || (element.closest('.site-footer') ? 'footer' : 'main');
+    const group = section?.id || (element.closest('#partnerDialog') ? 'partner' : element.closest('.site-footer') ? 'footer' : 'main');
     const tag = kind === 'image' ? 'image' : element.tagName.toLowerCase();
     const counter = `${group}:${tag}`;
     const index = cmsCounters.get(counter) || 0;
     cmsCounters.set(counter, index + 1);
     const key = `${kind}:${group}:${tag}:${index}`;
-    const label = kind === 'image' ? (element.alt || `Image ${index + 1}`) : (element.textContent || '').trim().slice(0, 100);
+    const text = element.matches('#b2b-top h1')
+      ? Array.from(element.querySelectorAll('.b2b-headline-line'), line => line.textContent.trim()).join('\n')
+      : element.textContent.trim();
+    const label = kind === 'image' ? (element.alt || `Image ${index + 1}`) : text.slice(0, 100);
     element.dataset.cmsKey = key;
-    cmsFields.push({ key, kind, section: group, label, value: kind === 'image' ? element.getAttribute('src') : element.textContent.trim() });
+    cmsFields.push({ key, kind, section: group, label, value: kind === 'image' ? element.getAttribute('src') : text });
     if (element.matches('.blog-sources a')) {
       const urlKey = `url:${group}:a:${index}`;
       element.dataset.cmsUrlKey = urlKey;
@@ -66,6 +71,14 @@ window.__cmsReady = (async () => {
         if (/^https:\/\/[^\s]+$/i.test(items[field.key])) element.href = items[field.key];
       } else if (field.kind === 'image') {
         if (/^\/assets\/uploads\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(items[field.key])) element.src = cmsRoot + items[field.key];
+      } else if (element.matches('#b2b-top h1')) {
+        const lines = items[field.key].split(/\r?\n/).map(value => value.trim()).filter(Boolean);
+        element.replaceChildren(...lines.map(value => {
+          const line = document.createElement('span');
+          line.className = 'b2b-headline-line';
+          line.textContent = value;
+          return line;
+        }));
       } else {
         const link = element.matches('.blog-card h2, .blog-article > .eyebrow') ? element.querySelector('a') : null;
         if (link) element.replaceChildren(link);

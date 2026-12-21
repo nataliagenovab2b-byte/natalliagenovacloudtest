@@ -196,7 +196,12 @@ function renderGeneral() {
     if (field.kind === 'url') input.type = 'url';
     if (field.kind === 'image') { input.src = previewUrl(values.ru || field.value); input.alt = field.label; }
     else { input.value = values.ru; input.addEventListener('input', () => { values[lang] = input.value; }); }
-    card.append(languageToggle(() => lang, next => { lang = next; if (field.kind === 'image') input.src = previewUrl(values[lang] || field.value); else input.value = values[lang] || ''; }));
+    card.append(languageToggle(() => lang, next => {
+      lang = next;
+      if (state.page === 'b2b.html') $('#open-page').href = state.page + '?lang=' + lang;
+      if (field.kind === 'image') input.src = previewUrl(values[lang] || field.value);
+      else input.value = values[lang] || '';
+    }));
     card.append(input);
     if (field.kind === 'image') {
       const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp';

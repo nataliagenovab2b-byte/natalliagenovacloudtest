@@ -16,17 +16,26 @@ function applyEnglish(document) {
     if (element) element[html ? 'innerHTML' : 'textContent'] = value;
   };
   const setMany = (selector, values) => document.querySelectorAll(selector).forEach((element, index) => { if (values[index] !== undefined) element.textContent = values[index]; });
-  setMany('.main-nav a', ['Areas of support', 'My approach', 'About me', 'My services', 'Client stories', 'For clinics (RU)']);
-  setMany('.mobile-nav a', ['Areas of support', 'My approach', 'About me', 'My services', 'Client stories', 'For clinics (RU)', 'Contact']);
+  setMany('.main-nav a', ['Areas of support', 'My approach', 'About me', 'My services', 'Client stories', 'B2B Experience']);
+  setMany('.mobile-nav a', ['Areas of support', 'My approach', 'About me', 'My services', 'Client stories', 'B2B Experience', 'Contact']);
   document.querySelectorAll('.site-header .main-nav a[href$="#services"], .site-header .mobile-nav a[href$="#services"]').forEach(link => link.remove());
   set('.footer-brand strong', 'Natallia Genova');
   set('.footer-brand p', 'Your trusted person in German medicine');
-  setMany('.footer-main nav:first-of-type a', ['Areas of support', 'My approach', 'About me', 'My services', 'Patient stories', 'For clinics (RU)']);
+  setMany('.footer-main nav:first-of-type a', ['Areas of support', 'My approach', 'About me', 'My services', 'Patient stories', 'B2B Experience']);
   setMany('.footer-bottom p', [
     'Mentioned services cover organisation and coordination only. Diagnosis, the prescribing of treatment and other medical decisions are handled by doctors and medical institutions.',
     '© 2009-2026 Natallia Genova · Private Medical Guidance'
   ]);
-  if (document.body.dataset.page === 'home') {
+  document.querySelectorAll('a[href="b2b.html"]').forEach(link => link.setAttribute('href', 'b2b.html?lang=en'));
+  if (document.body.dataset.page === 'b2b') {
+    document.title = 'B2B Experience — International Patient Services | Natallia Genova';
+    document.querySelector('meta[name="description"]').content = 'We help clinics build and grow international patient services, from strategy and staffing to digital tools, partnerships and patient support.';
+    document.querySelectorAll('[data-en]').forEach(element => { element.textContent = element.dataset.en; });
+    document.querySelectorAll('[data-en-label]').forEach(element => element.setAttribute('aria-label', element.dataset.enLabel));
+    document.querySelectorAll('[data-en-placeholder]').forEach(element => { element.placeholder = element.dataset.enPlaceholder; });
+    document.querySelector('.brand img').alt = 'Natallia Genova Private Medical Guidance';
+    document.querySelector('.footer-brand img').alt = 'Natallia Genova';
+  } else if (document.body.dataset.page === 'home') {
     document.title = 'Natallia Genova — Your private medical guidance in Germany';
     set('#hero-title', 'Your private medical<br>guidance in Germany', true);
     set('.hero-copy > p', 'Independent guidance based on your needs. Help finding the right specialists and arranging medical care in Germany, with one person to turn to throughout the process.');
