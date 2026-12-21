@@ -1,6 +1,7 @@
 html:lang(ru) :is(.blog-intro,.blog-list,.blog-article){overflow-wrap:anywhere;hyphens:auto}
-.blog-intro{padding:92px 0 62px;border-bottom:1px solid var(--line)}
-.blog-intro h1{max-width:820px;font-size:clamp(40px,5vw,64px);line-height:1.08}
+.blog-intro{container-type:inline-size;padding:92px 0 62px;border-bottom:1px solid var(--line)}
+.blog-intro h1{font-size:min(64px,5.4vw);font-size:min(64px,6cqi);letter-spacing:-.035em;line-height:1.12;hyphens:none}
+.blog-intro h1:lang(ru){font-size:min(64px,6.45cqi)}
 .blog-intro>p:last-child{max-width:790px;margin-top:26px;font:400 19px/1.65 Arial,sans-serif}
 .blog-list{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;padding-top:30px;padding-bottom:110px}
 .blog-card{padding:38px 0 42px;border-bottom:1px solid var(--line)}
@@ -39,4 +40,4 @@ html:lang(ru) :is(.blog-intro,.blog-list,.blog-article){overflow-wrap:anywhere;h
 .published-story>img{width:100%;max-height:340px;object-fit:cover;border-radius:8px}
 @media(max-width:600px){.published-gallery{grid-template-columns:1fr}.published-gallery img,.published-gallery img:first-child:nth-last-child(odd){grid-column:auto;height:auto;max-height:420px}}
 @media(max-width:900px){.blog-intro{padding:64px 0 44px}.blog-list{gap:0 28px;padding-bottom:75px}.blog-article{padding-top:60px;padding-bottom:80px}}
-@media(max-width:600px){.blog-intro h1{font-size:40px}.blog-intro>p:last-child{font-size:17px}.blog-list,.blog-related ul,.blog-stories ul{grid-template-columns:1fr}.blog-card{padding:29px 0}.blog-article h1{font-size:38px}.blog-deck{font-size:18px}.blog-prose h2{font-size:27px}.blog-prose h3{font-size:22px}.blog-prose p,.blog-prose li{font-size:16px}.blog-sources h2,.blog-related h2,.blog-stories h2{font-size:26px}}
+@media(max-width:600px){.blog-intro>p:last-child{font-size:17px}.blog-list,.blog-related ul,.blog-stories ul{grid-template-columns:1fr}.blog-card{padding:29px 0}.blog-article h1{font-size:38px}.blog-deck{font-size:18px}.blog-prose h2{font-size:27px}.blog-prose h3{font-size:22px}.blog-prose p,.blog-prose li{font-size:16px}.blog-sources h2,.blog-related h2,.blog-stories h2{font-size:26px}}
