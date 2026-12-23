@@ -119,6 +119,7 @@ function applyEnglish(document) {
       'Briefly describe the help you need and send any medical documents you have. During our conversation, I will clarify the details and explain what information is needed for the next steps.'
     ]);
   } else if (document.body.dataset.page === 'stories') {
+    document.querySelector('.main-nav a[href="index.html#contact"]')?.setAttribute('href', 'stories.html');
     document.title = 'Stories built on trust — Natallia Genova';
     set('.stories-page > .eyebrow', '07 / Client stories');
     set('.stories-page > h1', 'Stories built on trust');
