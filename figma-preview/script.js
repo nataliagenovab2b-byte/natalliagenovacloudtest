@@ -12,6 +12,60 @@ if (toggle && mobileNav) {
   }));
 }
 
+const storyGrid = document.querySelector('#stories .story-grid');
+if (storyGrid && 'ResizeObserver' in window) {
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const header = document.querySelector('.site-header');
+  let cards = [], pin, frame;
+
+  // Measure the sticky wrappers, so shrinking their contents never feeds back into the scroll position.
+  function paintStack() {
+    frame = null;
+    const grid = storyGrid.getBoundingClientRect();
+    if (grid.top > innerHeight || grid.bottom < 0) return;
+    const rects = cards.map(card => card.getBoundingClientRect());
+    let depth = 0;
+    for (let i = cards.length - 2; i >= 0; i--) {
+      const overlap = (rects[i].bottom - rects[i + 1].top) / rects[i].height;
+      depth = Math.min(3, depth + Math.max(0, overlap));
+      const card = cards[i];
+      card.toggleAttribute('data-behind', depth > 0);
+      if (depth > 0) card.style.setProperty('--depth', depth.toFixed(3));
+    }
+  }
+  function scheduleStack() {
+    if (!frame) frame = requestAnimationFrame(paintStack);
+  }
+  function sizeStack() {
+    cards = [...storyGrid.children].filter(card => card.offsetHeight);
+    const enabled = motion.matches && cards.length > 1;
+    storyGrid.toggleAttribute('data-stack', enabled);
+    if (!enabled) {
+      window.removeEventListener('scroll', scheduleStack);
+      return;
+    }
+    const layers = Math.min(cards.length - 1, 3);
+    const room = innerHeight - cards[0].offsetHeight;
+    const step = Math.max(12, Math.min(36, Math.max(16, innerWidth * .026), (room - header.offsetHeight - 34) / layers));
+    const top = header.offsetHeight + 18 + layers * step;
+    pin = Math.min(room - 16, Math.max(top, (room + top) / 2));
+    storyGrid.style.setProperty('--step', step + 'px');
+    storyGrid.style.setProperty('--pin', pin + 'px');
+    window.addEventListener('scroll', scheduleStack, { passive: true });
+    scheduleStack();
+  }
+  storyGrid.addEventListener('focusin', event => {
+    const card = event.target.closest('article');
+    if (!motion.matches || !card?.hasAttribute('data-behind') || !event.target.matches(':focus-visible')) return;
+    const index = cards.indexOf(card);
+    const stride = card.offsetHeight + parseFloat(getComputedStyle(storyGrid).rowGap);
+    window.scrollBy({ top: storyGrid.getBoundingClientRect().top + index * stride - pin, behavior: 'instant' });
+  });
+  new ResizeObserver(sizeStack).observe(storyGrid);
+  window.addEventListener('resize', sizeStack);
+  motion.addEventListener('change', sizeStack);
+}
+
 const formatDialog = document.querySelector('.format-dialog');
 if (formatDialog) {
   const formats = {

@@ -77,9 +77,17 @@ async function listStories() {
     const homeGrid = document.querySelector('.story-grid');
     if (homeGrid) {
       const card = document.createElement('article');
-      card.append(publishedText('p', publishedLang === 'ru' ? 'История пациента' : 'Patient story', 'story-person'));
-      card.append(publishedText('h3', post.title), publishedText('p', post.summary));
-      const homeLink = document.createElement('a'); homeLink.href = publishedUrl(post); homeLink.textContent = publishedLang === 'ru' ? 'Читать историю' : 'Read the story'; card.append(homeLink);
+      const preview = document.createElement('div');
+      preview.className = 'story-preview';
+      const visual = document.createElement('div');
+      visual.className = 'story-visual';
+      const photo = article.querySelector('img');
+      if (photo) visual.append(photo.cloneNode());
+      const homeLink = publishedText('a', publishedLang === 'ru' ? 'Читать историю' : 'Read the story');
+      homeLink.href = publishedUrl(post);
+      preview.append(publishedText('span', publishedLang === 'ru' ? 'История пациента' : 'Patient story', 'story-person'),
+        publishedText('h3', post.title), publishedText('p', post.summary), homeLink, visual);
+      card.append(preview);
       homeGrid.append(card);
     }
   }
