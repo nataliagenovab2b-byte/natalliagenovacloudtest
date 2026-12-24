@@ -12,60 +12,6 @@ if (toggle && mobileNav) {
   }));
 }
 
-const storyGrid = document.querySelector('#stories .story-grid');
-if (storyGrid && 'ResizeObserver' in window) {
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  const header = document.querySelector('.site-header');
-  let cards = [], pin, frame;
-
-  // Measure the sticky wrappers, so shrinking their contents never feeds back into the scroll position.
-  function paintStack() {
-    frame = null;
-    const grid = storyGrid.getBoundingClientRect();
-    if (grid.top > innerHeight || grid.bottom < 0) return;
-    const rects = cards.map(card => card.getBoundingClientRect());
-    let depth = 0;
-    for (let i = cards.length - 2; i >= 0; i--) {
-      const overlap = (rects[i].bottom - rects[i + 1].top) / rects[i].height;
-      depth = Math.min(3, depth + Math.max(0, overlap));
-      const card = cards[i];
-      card.toggleAttribute('data-behind', depth > 0);
-      if (depth > 0) card.style.setProperty('--depth', depth.toFixed(3));
-    }
-  }
-  function scheduleStack() {
-    if (!frame) frame = requestAnimationFrame(paintStack);
-  }
-  function sizeStack() {
-    cards = [...storyGrid.children].filter(card => card.offsetHeight);
-    const enabled = motion.matches && cards.length > 1;
-    storyGrid.toggleAttribute('data-stack', enabled);
-    if (!enabled) {
-      window.removeEventListener('scroll', scheduleStack);
-      return;
-    }
-    const layers = Math.min(cards.length - 1, 3);
-    const room = innerHeight - cards[0].offsetHeight;
-    const step = Math.max(12, Math.min(36, Math.max(16, innerWidth * .026), (room - header.offsetHeight - 34) / layers));
-    const top = header.offsetHeight + 18 + layers * step;
-    pin = Math.min(room - 16, Math.max(top, (room + top) / 2));
-    storyGrid.style.setProperty('--step', step + 'px');
-    storyGrid.style.setProperty('--pin', pin + 'px');
-    window.addEventListener('scroll', scheduleStack, { passive: true });
-    scheduleStack();
-  }
-  storyGrid.addEventListener('focusin', event => {
-    const card = event.target.closest('article');
-    if (!motion.matches || !card?.hasAttribute('data-behind') || !event.target.matches(':focus-visible')) return;
-    const index = cards.indexOf(card);
-    const stride = card.offsetHeight + parseFloat(getComputedStyle(storyGrid).rowGap);
-    window.scrollBy({ top: storyGrid.getBoundingClientRect().top + index * stride - pin, behavior: 'instant' });
-  });
-  new ResizeObserver(sizeStack).observe(storyGrid);
-  window.addEventListener('resize', sizeStack);
-  motion.addEventListener('change', sizeStack);
-}
-
 const formatDialog = document.querySelector('.format-dialog');
 if (formatDialog) {
   const formats = {
@@ -125,164 +71,36 @@ if (formatDialog) {
     }
   };
   const dialogTitle = formatDialog.querySelector('#format-dialog-title');
-  const frames = formatDialog.querySelector('.format-frames');
-  const progress = formatDialog.querySelector('.format-progress');
-  const caption = formatDialog.querySelector('.format-caption');
-  const play = formatDialog.querySelector('.format-play');
-  const prev = formatDialog.querySelector('.format-prev');
-  const next = formatDialog.querySelector('.format-next');
-  const contact = formatDialog.querySelector('.format-dialog-contact');
+  const dialogList = formatDialog.querySelector('.format-dialog-list');
   const closeButton = formatDialog.querySelector('.format-dialog-close');
-  const artwork = {
-    consultation: ['mosaic', 'lines', 'bloom'],
-    personal: ['bloom', 'palette'],
-    family: ['palette', 'mosaic']
-  };
-  let opener, points, english, current, paused, finished, press;
+  let opener;
 
-  function syncPlayback() {
-    const stopped = paused || finished;
-    formatDialog.classList.toggle('is-paused', stopped || !!press || document.hidden);
-    play.setAttribute('aria-label', stopped ? (english ? 'Play' : 'Воспроизвести') : (english ? 'Pause' : 'Пауза'));
-  }
-
-  function showSlide(index) {
-    if (index >= points.length) return formatDialog.close();
-    current = Math.max(0, index);
-    finished = false;
-    const [heading, description] = points[current];
-    const duration = Math.max(8, Math.ceil((heading.length + description.length) / 18));
-    formatDialog.style.setProperty('--story-time', duration + 's');
-    [...frames.children].forEach((image, i) => {
-      image.classList.toggle('is-active', i === current);
-      const segment = progress.children[i];
-      segment.classList.toggle('is-done', i < current);
-      segment.replaceChildren();
-    });
-    progress.children[current].append(document.createElement('i'));
-    caption.querySelector('h3').textContent = heading;
-    caption.querySelector('p').textContent = '— ' + description;
-    caption.scrollTop = 0;
-    next.setAttribute('aria-label', current === points.length - 1
-      ? closeButton.getAttribute('aria-label') : (english ? 'Next slide' : 'Следующий слайд'));
-    syncPlayback();
-  }
-
-  progress.addEventListener('animationend', event => {
-    if (!formatDialog.open || event.animationName !== 'format-progress') return;
-    if (current < points.length - 1) showSlide(current + 1);
-    else {
-      // Leave the last point and the WhatsApp link available until dismissed.
-      finished = true;
-      syncPlayback();
-    }
-  });
-  play.addEventListener('click', () => {
-    if (finished) {
-      paused = false;
-      showSlide(0);
-    } else {
-      paused = !paused;
-      syncPlayback();
-    }
-  });
-  formatDialog.addEventListener('keydown', event => {
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault();
-      showSlide(current + (event.key === 'ArrowLeft' ? -1 : 1));
-    }
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (formatDialog.open) syncPlayback();
-  });
-
-  // A short press advances, a long press pauses, and a swipe moves either way.
-  for (const zone of [prev, next]) {
-    zone.addEventListener('pointerdown', event => {
-      if (!event.isPrimary || event.button !== 0) return;
-      zone.setPointerCapture(event.pointerId);
-      press = { x: event.clientX, time: event.timeStamp };
-      syncPlayback();
-    });
-    zone.addEventListener('pointerup', event => {
-      if (!press || !event.isPrimary) return;
-      const dx = event.clientX - press.x;
-      const elapsed = event.timeStamp - press.time;
-      press = null;
-      syncPlayback();
-      if (Math.abs(dx) > 40) showSlide(current + (dx < 0 ? 1 : -1));
-      else if (elapsed < 350) showSlide(current + (zone === prev ? -1 : 1));
-    });
-    zone.addEventListener('lostpointercapture', () => {
-      press = null;
-      syncPlayback();
-    });
-    zone.addEventListener('click', event => {
-      if (!event.detail) showSlide(current + (zone === prev ? -1 : 1));
-    });
-  }
-
-  const cardToggles = [];
   document.querySelectorAll('.format-cta[data-format]').forEach(button => {
-    const card = button.closest('.format-card');
-    if (card) {
-      const heading = card.querySelector('h3');
-      const action = card.querySelector('.format-action');
-      const toggle = document.createElement('button');
-      heading.id = 'format-title-' + button.dataset.format;
-      action.id = 'format-action-' + button.dataset.format;
-      toggle.type = 'button';
-      toggle.className = 'format-toggle';
-      toggle.setAttribute('aria-labelledby', heading.id);
-      toggle.setAttribute('aria-controls', action.id);
-      toggle.setAttribute('aria-expanded', 'false');
-      card.insertBefore(toggle, action);
-      cardToggles.push(toggle);
-      card.addEventListener('click', event => {
-        if (!toggle.offsetWidth || button.contains(event.target)) return;
-        const expand = toggle.getAttribute('aria-expanded') !== 'true';
-        for (const item of cardToggles) {
-          item.setAttribute('aria-expanded', String(item === toggle && expand));
-        }
-      });
-    }
-
     button.addEventListener('click', () => {
-      english = document.documentElement.lang === 'en';
+      const english = document.documentElement.lang === 'en';
       const content = formats[english ? 'en' : 'ru'][button.dataset.format];
       if (!content) return;
       opener = button;
       dialogTitle.textContent = content.title;
-      points = content.points;
-      const cover = card.querySelector('.format-art img');
-      const sources = [cover.currentSrc || cover.src, ...artwork[button.dataset.format].map(name => 'assets/format-' + name + '.jpg')];
-      frames.style.setProperty('--cover', 'url("' + sources[0] + '")');
-      frames.replaceChildren(...sources.map(src => {
-        const image = new Image();
-        image.alt = '';
-        image.src = src;
-        return image;
+      dialogList.replaceChildren(...content.points.map(([heading, description]) => {
+        const item = document.createElement('li');
+        const strong = document.createElement('strong');
+        strong.textContent = heading;
+        item.append(strong, document.createTextNode(` — ${description}`));
+        return item;
       }));
-      progress.replaceChildren(...points.map(() => document.createElement('span')));
       formatDialog.querySelector('.format-dialog-label').textContent = english ? 'GUIDANCE FORMAT' : 'ФОРМАТ СОПРОВОЖДЕНИЯ';
-      contact.textContent = english ? 'Contact Natallia' : 'Связаться с Натальей';
-      prev.setAttribute('aria-label', english ? 'Previous slide' : 'Предыдущий слайд');
+      formatDialog.querySelector('.format-dialog-contact').textContent = english ? 'Contact Natallia' : 'Связаться с Натальей';
       closeButton.setAttribute('aria-label', english ? 'Close' : 'Закрыть');
-      paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      showSlide(0);
       formatDialog.showModal();
+      closeButton.focus();
     });
   });
   closeButton.addEventListener('click', () => formatDialog.close());
   formatDialog.addEventListener('click', event => {
     if (event.target === formatDialog) formatDialog.close();
   });
-  formatDialog.addEventListener('close', () => {
-    press = null;
-    frames.replaceChildren();
-    progress.replaceChildren();
-    opener?.focus({ preventScroll: true });
-  });
+  formatDialog.addEventListener('close', () => opener?.focus());
 }
 
 // The outgoing page paints the ink. Only the matching destination in this tab clears it.
